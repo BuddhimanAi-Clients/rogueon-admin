@@ -29,7 +29,7 @@ export function OrderDetailPage() {
   if(order.isPending)return <div className="admin-loading">Loading order…</div>
   if(!order.data)return <div className="admin-empty"><h2>ORDER NOT FOUND</h2><Link to="/orders">Return to orders</Link></div>
   const data=order.data; const payment=data.payments[0]; const shipment=data.shipment
-  const paymentLabel = data.paymentMethod === 'cod' ? 'COD — QR advance' : 'Full payment — QR'
+  const paymentLabel = data.paymentMethod === 'cod' ? 'COD with QR advance' : 'Full payment by QR'
   return <main className="admin-page order-detail-admin">
     <Link className="admin-back" to="/orders"><ArrowLeft/>Website orders</Link>
     <header className="admin-page-head"><div><p>{new Date(data.createdAt).toLocaleString()}</p><h1>{data.orderNumber}</h1><span>{data.items?.length??0} items · {data.user?'Customer account':'Guest checkout'} · {paymentLabel}</span></div><div className="order-head-status"><em className={'admin-status '+data.paymentStatus}>{data.paymentStatus}</em><em className={'admin-status '+data.status}>{data.status}</em></div></header>

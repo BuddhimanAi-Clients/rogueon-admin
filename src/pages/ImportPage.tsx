@@ -128,7 +128,7 @@ export function ImportPage() {
               skipped += response.meta?.skipped ?? 0
             } catch (error) {
               const reason = error instanceof Error ? error.message : 'upload failed'
-              batch.forEach((photo) => failed.push(`${photo.path} — ${reason}`))
+              batch.forEach((photo) => failed.push(`${photo.path}: ${reason}`))
             }
             done += batch.length
             setProgress({ done, total: pending.length, label: `${product.name}${colour ? ` · ${colour}` : ''}` })
@@ -300,7 +300,7 @@ export function ImportPage() {
           {progress && (
             <div className="import-progress" role="status">
               <div><span style={{ width: `${progress.total ? percent : 100}%` }} /></div>
-              <p>{progress.label}{progress.total > 0 ? ` — ${progress.done} of ${progress.total} photos` : ''}</p>
+              <p>{progress.label}{progress.total > 0 ? `: ${progress.done} of ${progress.total} photos` : ''}</p>
               <small>Keep this page open until it finishes.</small>
             </div>
           )}
