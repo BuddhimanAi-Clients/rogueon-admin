@@ -44,7 +44,7 @@ export function OrdersPage() {
     {orders.isPending ? <div className="admin-loading">Loading orders…</div> : orders.data?.data.length ? <div className="admin-data-table orders-table">
       <div className="admin-table-head"><span>Order</span><span>Customer</span><span>Placed</span><span>Payment</span><span>Status</span><span>Total</span><span/></div>
       {orders.data.data.map((order) => <Link to={`/orders/${order.id}`} key={order.id}>
-        <div><strong>{order.orderNumber}</strong><small>{order._count?.items ?? 0} items</small></div>
+        <div><strong>{order.orderNumber}</strong><small>{order._count?.items ?? 0} {(order._count?.items ?? 0) === 1 ? 'item' : 'items'}</small></div>
         <div><strong>{order.user?.name ?? order.guestName}</strong><small>{order.user?.email ?? order.guestPhone}</small></div>
         <span>{new Date(order.createdAt).toLocaleDateString()}</span>
         <div className="payment-mode-cell"><em className={`admin-status ${order.paymentStatus}`}>{order.paymentStatus}</em><small>{paymentMode(order)}</small></div>
