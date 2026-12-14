@@ -192,7 +192,7 @@ export function ImportPage() {
                   <h2>Put the photos in folders</h2>
                   <ul className="guide-rules">
                     <li><Folder /><span>Make a folder called <b>photos</b> next to the Excel file.</span></li>
-                    <li><Folder /><span>Inside it, one folder per product, named <b>exactly like the Product name</b> in Excel.</span></li>
+                    <li><Folder /><span>Inside it, one folder per product, named <b>exactly like the Product name</b> in Excel. If two categories have a product with the same name, add the category: <b>Classic Tee (Kids)</b>.</span></li>
                     <li><Folder /><span>Inside that, one folder per <b>colour</b>. Photos left outside a colour folder show for every colour.</span></li>
                     <li><ImageIcon /><span>Name the photos <b>1.png, 2.png, 3.png…</b> in the order they should appear. <b>PNG only.</b></span></li>
                   </ul>
