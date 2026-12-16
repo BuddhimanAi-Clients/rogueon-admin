@@ -1,3 +1,4 @@
+import { Img } from '../components/Img'
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowDown, ArrowUp, Boxes, ClipboardCheck, History, PackagePlus, Search, X } from 'lucide-react'
@@ -77,7 +78,7 @@ function matches(item: Item, query: string, extra = '') {
 }
 
 function Photo({ src }: { src: string | null }) {
-  return <span className="inv-photo">{src ? <img src={src} alt="" loading="lazy" /> : <Boxes />}</span>
+  return <span className="inv-photo">{src ? <Img size="thumb" src={src} alt="" loading="lazy" /> : <Boxes />}</span>
 }
 
 const reasons: Record<InventoryLog['reason'], string> = {

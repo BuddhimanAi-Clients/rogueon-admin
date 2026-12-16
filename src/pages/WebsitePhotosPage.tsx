@@ -1,17 +1,26 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Camera, ImagePlus, RotateCcw, Upload, X } from 'lucide-react'
+import { Camera, Film, ImagePlus, RotateCcw, Upload, X } from 'lucide-react'
+import { Img } from '../components/Img'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { ApiError } from '../lib/api'
-import { PHOTOS_KEY, SLOTS, checkVideo, listPhotos, prepareForWeb, publishPhoto, resetPhoto } from '../lib/site-photos'
-import type { PhotoMap, PhotoSlot } from '../lib/site-photos'
+import { PHOTOS_KEY, SLOTS, VIDEO_ACCEPT, checkVideo, listPhotos, prepareForWeb, publishPhoto, publishVideo, resetPhoto } from '../lib/site-photos'
+import type { PhotoMap, PhotoSlot, VideoProgress } from '../lib/site-photos'
 
 function Media({ slot, src, alt }: { slot: PhotoSlot; src: string; alt: string }) {
   return slot.video
     ? <video src={src} muted loop autoPlay playsInline aria-label={alt || undefined} key={src} />
-    : <img src={src} alt={alt} />
+    : <Img size="small" src={src} alt={alt} />
+}
+
+/** The picked file before it is published. Some browsers cannot play an iPhone MOV, so that shows as a file. */
+function Picked({ slot, src, file }: { slot: PhotoSlot; src: string; file: File }) {
+  const [unplayable, setUnplayable] = useState(false)
+  if (!slot.video) return <img src={src} alt="New photo" />
+  if (unplayable) return <span className="wp-file"><Film aria-hidden="true" /><strong>{file.name}</strong><small>{Math.max(1, Math.round(file.size / 1024 / 1024))} MB. No preview in this browser, that is fine. It is converted when you publish.</small></span>
+  return <video src={src} muted loop autoPlay playsInline onError={() => setUnplayable(true)} onLoadedMetadata={(event) => { if (!event.currentTarget.videoWidth) setUnplayable(true) }} aria-label="New video" />
 }
 
 type TileProps = { slot: PhotoSlot; photos: PhotoMap; onPick: (slot: PhotoSlot) => void; className?: string }
@@ -98,6 +107,7 @@ function PhotoDialog({ slot, current, onClose }: { slot: PhotoSlot; current: str
   const [preview, setPreview] = useState<string | null>(null)
   const [preparing, setPreparing] = useState(false)
   const [dragging, setDragging] = useState(false)
+  const [progress, setProgress] = useState<VideoProgress | null>(null)
 
   useEffect(() => {
     if (!file) { setPreview(null); return }
@@ -107,7 +117,7 @@ function PhotoDialog({ slot, current, onClose }: { slot: PhotoSlot; current: str
   }, [file])
 
   const done = (message: string) => { client.invalidateQueries({ queryKey: PHOTOS_KEY }); toast.success(message, { description: 'The website picks it up within about a minute.' }); onClose() }
-  const publish = useMutation({ mutationFn: () => publishPhoto(slot.id, file!), onSuccess: () => done(`${slot.name} updated`), onError: (error) => toast.error(error.message) })
+  const publish = useMutation({ mutationFn: async () => { if (slot.video) await publishVideo(slot.id, file!, setProgress); else await publishPhoto(slot.id, file!) }, onSettled: () => setProgress(null), onSuccess: () => done(`${slot.name} updated`), onError: (error) => toast.error(error.message) })
   const reset = useMutation({ mutationFn: () => resetPhoto(slot.id), onSuccess: () => done(`${slot.name} is back to the original`), onError: (error) => toast.error(error.message) })
   const busy = preparing || publish.isPending || reset.isPending
 
@@ -138,17 +148,25 @@ function PhotoDialog({ slot, current, onClose }: { slot: PhotoSlot; current: str
               onDragOver={(event) => { event.preventDefault(); setDragging(true) }}
               onDragLeave={() => setDragging(false)}
               onDrop={(event) => { event.preventDefault(); setDragging(false); void choose(event.dataTransfer.files[0]) }}>
-              {preview ? <Media slot={slot} src={preview} alt={`New ${kind}`} /> : <span><Upload aria-hidden="true" />{preparing ? 'Preparing…' : <>Choose a {kind}<small>or drop it here</small></>}</span>}
+              {preview && file ? <Picked slot={slot} src={preview} file={file} key={preview} /> : <span><Upload aria-hidden="true" />{preparing ? 'Preparing…' : <>Choose a {kind}<small>or drop it here</small></>}</span>}
             </button>
             <figcaption>{preview ? `New ${kind}. Click it to pick another` : `New ${kind}`}</figcaption>
           </figure>
         </div>
-        <input ref={input} type="file" accept={slot.video ? 'video/mp4,video/webm' : 'image/jpeg,image/png,image/webp'} hidden onChange={(event) => { void choose(event.target.files?.[0]); event.target.value = '' }} />
+        <input ref={input} type="file" accept={slot.video ? VIDEO_ACCEPT : 'image/jpeg,image/png,image/webp'} hidden onChange={(event) => { void choose(event.target.files?.[0]); event.target.value = '' }} />
         <p className="wp-best">Best: {slot.best}. Both previews are in the shape the website uses, so what gets cut off here gets cut off there.</p>
+        {progress && (
+          <div className="wp-progress" role="status">
+            {progress.step === 'uploading'
+              ? <><strong>Uploading… {progress.percent}%</strong><i><b style={{ width: `${progress.percent}%` }} /></i></>
+              : <strong>Converting it for the website… this takes a minute or two.</strong>}
+            <span>Keep this window open until it says it is done.</span>
+          </div>
+        )}
         <footer>
           {current && <button type="button" className="admin-secondary wp-reset" disabled={busy} onClick={() => reset.mutate()}><RotateCcw aria-hidden="true" />{reset.isPending ? 'Restoring…' : 'Use the original'}</button>}
           <button type="button" className="admin-secondary" disabled={busy} onClick={onClose}>Cancel</button>
-          <button type="button" className="admin-primary" disabled={!file || busy} onClick={() => publish.mutate()}>{publish.isPending ? (slot.video ? 'Uploading video…' : 'Publishing…') : 'Publish to website'}</button>
+          <button type="button" className="admin-primary" disabled={!file || busy} onClick={() => publish.mutate()}>{publish.isPending ? (progress?.step === 'converting' ? 'Converting…' : progress ? 'Uploading…' : 'Publishing…') : 'Publish to website'}</button>
         </footer>
       </section>
     </div>
