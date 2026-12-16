@@ -5,8 +5,14 @@ import { Camera, ImagePlus, RotateCcw, Upload, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { ApiError } from '../lib/api'
-import { PHOTOS_KEY, SLOTS, listPhotos, prepareForWeb, publishPhoto, resetPhoto } from '../lib/site-photos'
+import { PHOTOS_KEY, SLOTS, checkVideo, listPhotos, prepareForWeb, publishPhoto, resetPhoto } from '../lib/site-photos'
 import type { PhotoMap, PhotoSlot } from '../lib/site-photos'
+
+function Media({ slot, src, alt }: { slot: PhotoSlot; src: string; alt: string }) {
+  return slot.video
+    ? <video src={src} muted loop autoPlay playsInline aria-label={alt || undefined} key={src} />
+    : <img src={src} alt={alt} />
+}
 
 type TileProps = { slot: PhotoSlot; photos: PhotoMap; onPick: (slot: PhotoSlot) => void; className?: string }
 
@@ -14,7 +20,7 @@ type TileProps = { slot: PhotoSlot; photos: PhotoMap; onPick: (slot: PhotoSlot) 
 function Tile({ slot, photos, onPick, className = '' }: TileProps) {
   return (
     <button type="button" className={`wp-tile ${className}`} style={{ aspectRatio: String(slot.ratio) }} onClick={() => onPick(slot)} aria-label={`Change ${slot.name}`}>
-      <img src={photos[slot.id] ?? slot.builtIn} alt="" />
+      <Media slot={slot} src={photos[slot.id] ?? slot.builtIn} alt="" />
       {photos[slot.id] && <em>Yours</em>}
       <span><Camera aria-hidden="true" />Change</span>
       <b>{slot.name}</b>
@@ -44,18 +50,18 @@ export function WebsitePhotosPage() {
 
   return (
     <main className="admin-page wp-page">
-      <header className="admin-page-head"><div><p>STOREFRONT</p><h1>WEBSITE PHOTOS</h1><span>This is your website, top to bottom. Click the photo you want to change.</span></div></header>
+      <header className="admin-page-head"><div><p>STOREFRONT</p><h1>PHOTOS & VIDEOS</h1><span>This is your website, top to bottom. Click the photo or video you want to change.</span></div></header>
       {photos.isPending ? <div className="admin-loading">Loading photos…</div> : photos.isError ? (
         <div className="admin-empty"><ImagePlus /><h2>{notDeployed ? 'ALMOST READY' : 'COULD NOT LOAD'}</h2><p>{notDeployed ? 'The server has not been updated for this page yet. Deploy the backend, then refresh.' : photos.error.message}</p><button className="admin-secondary" onClick={() => photos.refetch()}>Try again</button></div>
       ) : (
         <>
           <h3 className="wp-group">Home page</h3>
-          <Section step="1 · TOP OF THE PAGE" title="Opening video" hint="These show while the video loads">
-            <div className="wp-row wp-hero">{tile(SLOTS.heroBackdrop)}{tile(SLOTS.heroPoster)}</div>
+          <Section step="1 · TOP OF THE PAGE" title="Opening video" hint="The video, plus the stills around it">
+            <div className="wp-row wp-hero">{tile(SLOTS.heroVideo)}{tile(SLOTS.heroPoster)}{tile(SLOTS.heroBackdrop)}</div>
           </Section>
           <p className="wp-note">Category photos come next on the page. Those are changed in <Link to="/categories">Categories</Link>, and product photos in <Link to="/products">Products</Link>.</p>
-          <Section step="2 · MIDDLE" title="Campaign film" hint="Shows until the film starts">
-            <div className="wp-row wp-film">{tile(SLOTS.filmPoster)}<Copy dark eyebrow="The campaign film" title="Shot in the rain. Made for the street." /></div>
+          <Section step="2 · MIDDLE" title="Campaign film" hint="2 videos and a still">
+            <div className="wp-row wp-film">{tile(SLOTS.filmPreviewVideo)}{tile(SLOTS.filmVideo)}{tile(SLOTS.filmPoster)}<Copy dark eyebrow="The campaign film" title="Shot in the rain. Made for the street." /></div>
           </Section>
           <Section step="3 · BELOW THE FILM" title="Lookbook" hint="3 photos">
             <div className="wp-row wp-lookbook">{tile(SLOTS.lookbookMain)}<div><Copy eyebrow="Lookbook" title="Worn in. Not worn out." /><div className="wp-pair">{tile(SLOTS.lookbookLeft)}{tile(SLOTS.lookbookRight)}</div></div></div>
@@ -114,34 +120,35 @@ function PhotoDialog({ slot, current, onClose }: { slot: PhotoSlot; current: str
   async function choose(picked: File | undefined) {
     if (!picked || busy) return
     setPreparing(true)
-    try { setFile(await prepareForWeb(picked)) } catch (error) { toast.error((error as Error).message) } finally { setPreparing(false) }
+    try { setFile(await (slot.video ? checkVideo(picked) : prepareForWeb(picked))) } catch (error) { toast.error((error as Error).message) } finally { setPreparing(false) }
   }
 
   const frame = { aspectRatio: String(slot.ratio) }
+  const kind = slot.video ? 'video' : 'photo'
   return (
     <div className="admin-modal-backdrop" onClick={(event) => { if (event.target === event.currentTarget && !busy) onClose() }}>
       <section className="admin-modal wp-modal" role="dialog" aria-modal="true" aria-labelledby="wp-title">
         <header><div><p>YOU ARE CHANGING</p><h2 id="wp-title">{slot.name}</h2></div><button onClick={onClose} disabled={busy} aria-label="Close"><X /></button></header>
         <p className="wp-where">{slot.where}</p>
         <div className={`wp-compare ${slot.ratio > 1 ? 'wide' : ''}`}>
-          <figure><div style={frame}><img src={current ?? slot.builtIn} alt="Current photo" /></div><figcaption>On the website now</figcaption></figure>
+          <figure><div style={frame}><Media slot={slot} src={current ?? slot.builtIn} alt={`Current ${kind}`} /></div><figcaption>On the website now</figcaption></figure>
           <figure>
             <button type="button" className={`wp-drop ${dragging ? 'over' : ''} ${preview ? 'has' : ''}`} style={frame} disabled={busy}
               onClick={() => input.current?.click()}
               onDragOver={(event) => { event.preventDefault(); setDragging(true) }}
               onDragLeave={() => setDragging(false)}
               onDrop={(event) => { event.preventDefault(); setDragging(false); void choose(event.dataTransfer.files[0]) }}>
-              {preview ? <img src={preview} alt="New photo" /> : <span><Upload aria-hidden="true" />{preparing ? 'Preparing…' : <>Choose a photo<small>or drop it here</small></>}</span>}
+              {preview ? <Media slot={slot} src={preview} alt={`New ${kind}`} /> : <span><Upload aria-hidden="true" />{preparing ? 'Preparing…' : <>Choose a {kind}<small>or drop it here</small></>}</span>}
             </button>
-            <figcaption>{preview ? 'New photo. Click it to pick another' : 'New photo'}</figcaption>
+            <figcaption>{preview ? `New ${kind}. Click it to pick another` : `New ${kind}`}</figcaption>
           </figure>
         </div>
-        <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(event) => { void choose(event.target.files?.[0]); event.target.value = '' }} />
+        <input ref={input} type="file" accept={slot.video ? 'video/mp4,video/webm' : 'image/jpeg,image/png,image/webp'} hidden onChange={(event) => { void choose(event.target.files?.[0]); event.target.value = '' }} />
         <p className="wp-best">Best: {slot.best}. Both previews are in the shape the website uses, so what gets cut off here gets cut off there.</p>
         <footer>
           {current && <button type="button" className="admin-secondary wp-reset" disabled={busy} onClick={() => reset.mutate()}><RotateCcw aria-hidden="true" />{reset.isPending ? 'Restoring…' : 'Use the original'}</button>}
           <button type="button" className="admin-secondary" disabled={busy} onClick={onClose}>Cancel</button>
-          <button type="button" className="admin-primary" disabled={!file || busy} onClick={() => publish.mutate()}>{publish.isPending ? 'Publishing…' : 'Publish to website'}</button>
+          <button type="button" className="admin-primary" disabled={!file || busy} onClick={() => publish.mutate()}>{publish.isPending ? (slot.video ? 'Uploading video…' : 'Publishing…') : 'Publish to website'}</button>
         </footer>
       </section>
     </div>
