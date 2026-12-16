@@ -230,17 +230,14 @@ function ProductPicker({ products, selected, onChange }: { products: CatalogProd
 type PreviewProps = { name: string; headline: string; percent: number; everything: boolean; theme: OfferTheme; ends: Date | null; showCountdown: boolean; products: CatalogProduct[] }
 
 function OfferPreview({ name, headline, percent, everything, theme, ends, showCountdown, products }: PreviewProps) {
-  // Only photos without a background can stand in front of the number.
-  const photo = products.flatMap((product) => product.images).find((image) => /\.(png|webp)(\?|$)/i.test(image))
   const offer = `${percent}% off ${everything ? 'everything' : 'selected styles'}`
   return (
     <aside className="offer-preview" aria-label="Preview">
       <h2>How customers see it</h2>
       <div className="offer-preview__bar" data-offer-theme={theme}><b>{name}</b><span>{offer}</span>{ends && showCountdown && <span>Ends in 2d 04:10:32</span>}</div>
       <div className="offer-preview__panel" data-offer-theme={theme}>
-        <span aria-hidden="true">{percent}<em>%</em></span>
-        {photo && <img src={photo} alt="" />}
-        <div><b>{name}</b><strong>{offer}</strong>{headline && <p>{headline}</p>}{ends && <small>Ends {nepalTime(ends.toISOString())}</small>}</div>
+        <img src={`/offers/${theme}.jpg`} alt="" />
+        <div><b>{name}</b><span aria-hidden="true">{percent}<em>%</em></span><strong>{offer}</strong>{headline && <p>{headline}</p>}{ends && <small>Ends {nepalTime(ends.toISOString())}</small>}</div>
       </div>
       {products.length > 0 ? (
         <ul>
