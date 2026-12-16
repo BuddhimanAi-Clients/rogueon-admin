@@ -47,7 +47,7 @@ Deployed on Vercel; `vercel.json` rewrites every path to `index.html`.
 | `/products/import` | bulk import from the Excel template plus photo folders (PNG only), with a step-by-step guide |
 | `/offers`, `/offers/new`, `/offers/:id` | sales: percentage, all / category / chosen products, schedule (Nepal time), colours, live preview, pause and end |
 | `/categories` | category tree and category photos |
-| `/stock` | restock, adjust, inventory log |
+| `/stock` | search all variants by name, category, colour, size or SKU; restock, recount from a shelf count; searchable inventory audit log |
 | `/orders`, `/orders/:id` | Website orders, payment proof check, status, refunds, Nepal Can Move booking |
 | `/payment-settings` | upload and activate the payment QR; COD advance % |
 | `/pos-sales`, `/pos-sales/:id` | POS sales log, split payments, offline sales needing review |
