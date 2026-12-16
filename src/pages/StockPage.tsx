@@ -33,7 +33,7 @@ async function fetchInventory() {
   const drafts = await Promise.all(products
     .filter((product) => product.status === 'draft' && product._count?.variants)
     .map((product) => apiRequest<{ data: Product }>(`/api/v1/admin/products/${product.id}`)))
-  const variants: Variant[] = [...active.data, ...drafts.flatMap((result) => result.data.variants ?? [])]
+  const variants: Variant[] = [...active.data, ...drafts.flatMap((result) => (result.data.variants ?? []).filter((variant) => !variant.archivedAt))]
 
   const labels = new Map<string, string>()
   const label = (nodes: Category[], parent: string) => nodes.forEach((node) => {
