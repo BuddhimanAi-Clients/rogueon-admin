@@ -5,6 +5,7 @@ import { ArrowLeft, Check, Search } from 'lucide-react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { apiRequest } from '../lib/api'
+import { PHOTOS_KEY, listPhotos } from '../lib/site-photos'
 import { OFFERS_KEY, THEMES, fromNepalInput, listOffers, nepalTime, offerPrice, toNepalInput } from '../lib/offers'
 import type { Offer, OfferScope, OfferTheme } from '../lib/offers'
 import type { Category, Paginated } from '../types/admin'
@@ -230,13 +231,14 @@ function ProductPicker({ products, selected, onChange }: { products: CatalogProd
 type PreviewProps = { name: string; headline: string; percent: number; everything: boolean; theme: OfferTheme; ends: Date | null; showCountdown: boolean; products: CatalogProduct[] }
 
 function OfferPreview({ name, headline, percent, everything, theme, ends, showCountdown, products }: PreviewProps) {
+  const photos = useQuery({ queryKey: PHOTOS_KEY, queryFn: listPhotos, retry: false })
   const offer = `${percent}% off ${everything ? 'everything' : 'selected styles'}`
   return (
     <aside className="offer-preview" aria-label="Preview">
       <h2>How customers see it</h2>
       <div className="offer-preview__bar" data-offer-theme={theme}><b>{name}</b><span>{offer}</span>{ends && showCountdown && <span>Ends in 2d 04:10:32</span>}</div>
       <div className="offer-preview__panel" data-offer-theme={theme}>
-        <img src={`/offers/${theme}.jpg`} alt="" />
+        <img src={photos.data?.[`sale-${theme}`] ?? `/offers/${theme}.jpg`} alt="" />
         <div><b>{name}</b><span aria-hidden="true">{percent}<em>%</em></span><strong>{offer}</strong>{headline && <p>{headline}</p>}{ends && <small>Ends {nepalTime(ends.toISOString())}</small>}</div>
       </div>
       {products.length > 0 ? (
