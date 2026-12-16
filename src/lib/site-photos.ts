@@ -2,9 +2,10 @@ import { apiRequest } from './api'
 
 const STORE_URL = (import.meta.env.VITE_STORE_URL ?? 'https://www.rogueon.store').replace(/\/$/, '')
 
-/** Every photo an admin can replace. `id` matches the backend's slot names. */
+/** Every photo and video an admin can replace. `id` matches the backend's slot names. */
 export type PhotoSlot = {
   id: string
+  video?: boolean
   name: string
   where: string
   /** The shape it has on the website, width / height. */
@@ -14,9 +15,13 @@ export type PhotoSlot = {
 }
 
 const slot = (id: string, name: string, where: string, ratio: number, best: string, path: string): PhotoSlot => ({ id, name, where, ratio, best, builtIn: `${STORE_URL}${path}` })
+const video = (id: string, name: string, where: string, ratio: number, best: string, path: string): PhotoSlot => ({ ...slot(id, name, where, ratio, best, path), video: true })
 const street = (n: number, file: string) => slot(`home-street-${n}`, `Street photo ${n}`, `Home page, “Seen on the street”, photo ${n} of 6 counting from the left.`, 1, 'Square photo', `/media/look/${file}.jpg`)
 
 export const SLOTS = {
+  heroVideo: video('home-hero-video', 'Top video', 'Home page, very top. Plays by itself, muted, on a loop, on phones and computers.', 9 / 16, 'Tall video (9:16), 10 to 25 seconds', '/media/film/hero-film.mp4'),
+  filmPreviewVideo: video('home-film-preview-video', 'Second video', 'Home page, campaign film section. Plays by itself, muted, on a loop.', 9 / 16, 'Tall video (9:16), 10 to 25 seconds', '/media/film/hero-film.mp4'),
+  filmVideo: video('home-film-video', 'Full film', 'Opens full screen, with sound, when someone taps the second video.', 9 / 16, 'Tall video (9:16), with its sound', '/media/film/campaign-film.mp4'),
   heroPoster: slot('home-hero-poster', 'Top video still', 'Home page, very top. Shows for a moment while the top video loads, and instead of it on data saver.', 9 / 16, 'Tall photo (9:16)', '/media/film/hero-film.jpg'),
   heroBackdrop: slot('home-hero-backdrop', 'Top blurred background', 'Home page, very top, on computers only. The blurred colour behind the headline.', 16 / 9, 'Wide photo. It is blurred heavily', '/media/film/hero-ambient.jpg'),
   filmPoster: slot('home-film-poster', 'Campaign film still', 'Home page, campaign film section. Shows until the film starts playing.', 9 / 16, 'Tall photo (9:16)', '/media/film/campaign-film.jpg'),
@@ -43,6 +48,25 @@ export function publishPhoto(id: string, file: File) {
   const body = new FormData()
   body.append('image', file)
   return apiRequest(`/api/v1/admin/site-images/${id}`, { method: 'PUT', body })
+}
+
+export const MAX_VIDEO_MB = 50
+
+/** Checks a picked video before it is uploaded: size, and that a browser can actually play it. */
+export async function checkVideo(file: File): Promise<File> {
+  if (file.size > MAX_VIDEO_MB * 1024 * 1024) throw new Error(`That video is ${Math.ceil(file.size / 1024 / 1024)} MB. The limit is ${MAX_VIDEO_MB} MB: export it at 1080p or 720p and try again.`)
+  if (file.type !== 'video/mp4' && file.type !== 'video/webm') throw new Error('Use an MP4 or WebM video. On an iPhone or in CapCut, export it as MP4.')
+  const url = URL.createObjectURL(file)
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const probe = document.createElement('video')
+      probe.muted = true
+      probe.onloadedmetadata = () => (probe.videoWidth ? resolve() : reject())
+      probe.onerror = () => reject()
+      probe.src = url
+    }).catch(() => { throw new Error('This video does not play in a browser. Export it as MP4 (H.264) and try again.') })
+  } finally { URL.revokeObjectURL(url) }
+  return file
 }
 
 /**
