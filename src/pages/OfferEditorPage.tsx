@@ -1,3 +1,4 @@
+import { Img } from '../components/Img'
 import { useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -217,7 +218,7 @@ function ProductPicker({ products, selected, onChange }: { products: CatalogProd
           <li key={product.id}>
             <label className={selected.has(product.id) ? 'chosen' : ''}>
               <input type="checkbox" checked={selected.has(product.id)} onChange={() => onChange(toggled(selected, product.id))} />
-              {product.images[0] ? <img src={product.images[0]} alt="" loading="lazy" /> : <i aria-hidden="true">R</i>}
+              {product.images[0] ? <Img size="thumb" src={product.images[0]} alt="" loading="lazy" /> : <i aria-hidden="true">R</i>}
               <span><strong>{product.name}</strong><small>{product.category.name} · {money.format(normalPrice(product))}</small></span>
             </label>
           </li>
@@ -238,13 +239,13 @@ function OfferPreview({ name, headline, percent, everything, theme, ends, showCo
       <h2>How customers see it</h2>
       <div className="offer-preview__bar" data-offer-theme={theme}><b>{name}</b><span>{offer}</span>{ends && showCountdown && <span>Ends in 2d 04:10:32</span>}</div>
       <div className="offer-preview__panel" data-offer-theme={theme}>
-        <img src={photos.data?.[`sale-${theme}`] ?? `/offers/${theme}.jpg`} alt="" />
+        <Img size="small" src={photos.data?.[`sale-${theme}`] ?? `/offers/${theme}.jpg`} alt="" />
         <div><b>{name}</b><span aria-hidden="true">{percent}<em>%</em></span><strong>{offer}</strong>{headline && <p>{headline}</p>}{ends && <small>Ends {nepalTime(ends.toISOString())}</small>}</div>
       </div>
       {products.length > 0 ? (
         <ul>
           {products.slice(0, 3).map((product) => (
-            <li key={product.id}>{product.images[0] ? <img src={product.images[0]} alt="" /> : <i />}<span>{product.name}</span><span><b>{money.format(offerPrice(normalPrice(product), percent))}</b> <s>{money.format(normalPrice(product))}</s></span></li>
+            <li key={product.id}>{product.images[0] ? <Img size="thumb" src={product.images[0]} alt="" /> : <i />}<span>{product.name}</span><span><b>{money.format(offerPrice(normalPrice(product), percent))}</b> <s>{money.format(normalPrice(product))}</s></span></li>
           ))}
         </ul>
       ) : <p className="offer-preview__none">No products chosen yet.</p>}

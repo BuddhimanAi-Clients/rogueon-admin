@@ -1,4 +1,4 @@
-import { apiRequest } from './api'
+import { ApiError, apiRequest } from './api'
 
 const STORE_URL = (import.meta.env.VITE_STORE_URL ?? 'https://www.rogueon.store').replace(/\/$/, '')
 
@@ -21,7 +21,7 @@ const street = (n: number, file: string) => slot(`home-street-${n}`, `Street pho
 export const SLOTS = {
   heroVideo: video('home-hero-video', 'Top video', 'Home page, very top. Plays by itself, muted, on a loop, on phones and computers.', 9 / 16, 'Tall video (9:16), 10 to 25 seconds', '/media/film/hero-film.mp4'),
   filmPreviewVideo: video('home-film-preview-video', 'Second video', 'Home page, campaign film section. Plays by itself, muted, on a loop.', 9 / 16, 'Tall video (9:16), 10 to 25 seconds', '/media/film/hero-film.mp4'),
-  filmVideo: video('home-film-video', 'Full film', 'Opens full screen, with sound, when someone taps the second video.', 9 / 16, 'Tall video (9:16), with its sound', '/media/film/campaign-film.mp4'),
+  filmVideo: video('home-film-video', 'Full film', 'Opens full screen when someone taps the second video. Plays muted, on a loop.', 9 / 16, 'Tall video (9:16)', '/media/film/campaign-film.mp4'),
   heroPoster: slot('home-hero-poster', 'Top video still', 'Home page, very top. Shows for a moment while the top video loads, and instead of it on data saver.', 9 / 16, 'Tall photo (9:16)', '/media/film/hero-film.jpg'),
   heroBackdrop: slot('home-hero-backdrop', 'Top blurred background', 'Home page, very top, on computers only. The blurred colour behind the headline.', 16 / 9, 'Wide photo. It is blurred heavily', '/media/film/hero-ambient.jpg'),
   filmPoster: slot('home-film-poster', 'Campaign film still', 'Home page, campaign film section. Shows until the film starts playing.', 9 / 16, 'Tall photo (9:16)', '/media/film/campaign-film.jpg'),
@@ -50,23 +50,49 @@ export function publishPhoto(id: string, file: File) {
   return apiRequest(`/api/v1/admin/site-images/${id}`, { method: 'PUT', body })
 }
 
-export const MAX_VIDEO_MB = 50
+export const MAX_VIDEO_MB = 500
+export const VIDEO_ACCEPT = '.mov,.mp4,.m4v,.webm,video/quicktime,video/mp4,video/webm'
 
-/** Checks a picked video before it is uploaded: size, and that a browser can actually play it. */
+/** Checks a picked video before it is uploaded. Whether this browser can play it does not matter: the server converts it. */
 export async function checkVideo(file: File): Promise<File> {
-  if (file.size > MAX_VIDEO_MB * 1024 * 1024) throw new Error(`That video is ${Math.ceil(file.size / 1024 / 1024)} MB. The limit is ${MAX_VIDEO_MB} MB: export it at 1080p or 720p and try again.`)
-  if (file.type !== 'video/mp4' && file.type !== 'video/webm') throw new Error('Use an MP4 or WebM video. On an iPhone or in CapCut, export it as MP4.')
-  const url = URL.createObjectURL(file)
-  try {
-    await new Promise<void>((resolve, reject) => {
-      const probe = document.createElement('video')
-      probe.muted = true
-      probe.onloadedmetadata = () => (probe.videoWidth ? resolve() : reject())
-      probe.onerror = () => reject()
-      probe.src = url
-    }).catch(() => { throw new Error('This video does not play in a browser. Export it as MP4 (H.264) and try again.') })
-  } finally { URL.revokeObjectURL(url) }
+  if (!/\.(mov|mp4|m4v|webm)$/i.test(file.name)) throw new Error('Choose a MOV, MP4 or WebM video.')
+  if (file.size > MAX_VIDEO_MB * 1024 * 1024) throw new Error(`That video is ${Math.ceil(file.size / 1024 / 1024)} MB. The limit is ${MAX_VIDEO_MB} MB: trim it or export it at 1080p and try again.`)
   return file
+}
+
+export type VideoProgress = { step: 'uploading'; percent: number } | { step: 'converting' }
+type VideoStatus = { status: 'uploading' | 'processing' | 'done' | 'failed'; error?: string }
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/** A dropped connection or a busy moment is retried; a real answer from the server is not. */
+async function patiently<T>(request: () => Promise<T>): Promise<T> {
+  for (let attempt = 1; ; attempt += 1) {
+    try { return await request() } catch (error) {
+      const retryable = error instanceof ApiError && (error.status === 0 || error.status === 502 || error.status === 503 || error.status === 504)
+      if (!retryable || attempt >= 5) throw error
+      await wait(attempt * 1500)
+    }
+  }
+}
+
+/** Sends the video in pieces, then waits while the server converts it and puts it on the website. */
+export async function publishVideo(id: string, file: File, onProgress: (progress: VideoProgress) => void) {
+  const base = '/api/v1/admin/site-images'
+  onProgress({ step: 'uploading', percent: 0 })
+  const { data } = await apiRequest<{ data: { id: string; chunkSize: number } }>(`${base}/${id}/video-uploads`, { method: 'POST', body: JSON.stringify({ size: file.size }) })
+  for (let index = 0, offset = 0; offset < file.size; index += 1, offset += data.chunkSize) {
+    const chunk = file.slice(offset, offset + data.chunkSize)
+    await patiently(() => apiRequest(`${base}/video-uploads/${data.id}/chunks/${index}`, { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: chunk }))
+    onProgress({ step: 'uploading', percent: Math.round((Math.min(offset + data.chunkSize, file.size) / file.size) * 100) })
+  }
+  onProgress({ step: 'converting' })
+  let state = (await patiently(() => apiRequest<{ data: VideoStatus }>(`${base}/video-uploads/${data.id}/finish`, { method: 'POST' }))).data
+  while (state.status === 'processing') {
+    await wait(2500)
+    state = (await patiently(() => apiRequest<{ data: VideoStatus }>(`${base}/video-uploads/${data.id}`))).data
+  }
+  if (state.status !== 'done') throw new Error(state.error ?? 'That video could not be published. Please try again.')
 }
 
 /**
