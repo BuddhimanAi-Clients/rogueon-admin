@@ -45,6 +45,7 @@ Deployed on Vercel; `vercel.json` rewrites every path to `index.html`.
 | `/` | dashboard: Website vs POS sales, low stock |
 | `/products`, `/products/:id` | products, variants, photos by colour, member-discount switch |
 | `/products/import` | bulk import from the Excel template plus photo folders (PNG only), with a step-by-step guide |
+| `/offers`, `/offers/new`, `/offers/:id` | sales: percentage, all / category / chosen products, schedule (Nepal time), colours, live preview, pause and end |
 | `/categories` | category tree and category photos |
 | `/stock` | restock, adjust, inventory log |
 | `/orders`, `/orders/:id` | Website orders, payment proof check, status, refunds, Nepal Can Move booking |
