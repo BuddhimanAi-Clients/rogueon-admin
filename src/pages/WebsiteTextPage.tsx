@@ -86,7 +86,10 @@ export function WebsiteTextPage() {
           <Section step="8 · AFTER THE LOOKBOOK" title="Brand story" hint="The dark section about the brand">
             <div className="wt-box dark wt-split reverse"><div className="wt-stack">{chip('home.story.eyebrow')}{chip('home.story.title')}{chip('home.story.text')}{chip('home.story.button')}</div>{photo('tall')}</div>
           </Section>
-          <Section step="9 · BOTTOM OF THE PAGE" title="Seen on the street" hint="Heading above the six photos">
+          <Section step="9 · AFTER THE STORY" title="Membership" hint="Shows once a tier is set up in Membership tiers">
+            <div className="wt-box"><div className="wt-head"><div className="wt-stack">{chip('home.member.eyebrow')}{chip('home.member.title')}{chip('home.member.text')}</div>{chip('home.member.link')}</div><div className="wt-grid4">{photo('prod')}{photo('prod')}{photo('prod')}</div></div>
+          </Section>
+          <Section step="10 · BOTTOM OF THE PAGE" title="Seen on the street" hint="Heading above the six photos">
             <div className="wt-box"><div className="wt-head">{chip('home.social.title')}{chip('home.social.link')}</div><div className="wt-grid6">{photo('sq')}{photo('sq')}{photo('sq')}{photo('sq')}{photo('sq')}{photo('sq')}</div></div>
           </Section>
           <h3 className="wp-group">Every page</h3>
