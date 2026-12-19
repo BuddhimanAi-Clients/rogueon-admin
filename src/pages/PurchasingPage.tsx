@@ -151,7 +151,7 @@ export function Progress({ order }: { order: Pick<OrderSummary, 'totals' | 'stat
   return <span className="po-progress"><i><b style={{ width: `${share}%` }} /></i><small>{acceptedQty}/{orderedQty}{rejectedQty > 0 && ` · ${rejectedQty} rejected`}</small></span>
 }
 
-function Pager({ page, pages, total, onPage }: { page: number; pages: number; total: number; onPage: (page: number) => void }) {
+export function Pager({ page, pages, total, onPage }: { page: number; pages: number; total: number; onPage: (page: number) => void }) {
   if (pages <= 1) return <p className="po-count">{total} in total</p>
   return <div className="po-pager"><button className="admin-secondary" disabled={page <= 1} onClick={() => onPage(page - 1)}><ChevronLeft />Previous</button><span>Page {page} of {pages} · {total} in total</span><button className="admin-secondary" disabled={page >= pages} onClick={() => onPage(page + 1)}>Next<ChevronRight /></button></div>
 }

@@ -561,3 +561,22 @@
 .wt-hint{margin:0;padding:12px 20px 0;display:flex;gap:8px;align-items:flex-start;font-size:11.5px;line-height:1.5;color:var(--muted)}.wt-hint svg{width:15px;height:15px;flex:none;margin-top:1px}
 @media(max-width:900px){.wt-usp{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.wt-hero,.wt-split,.wt-split.reverse{grid-template-columns:1fr}.wt-hero .wt-ph,.wt-split .wt-ph{display:none}.wt-grid4{grid-template-columns:repeat(2,minmax(0,1fr))}.wt-grid6{grid-template-columns:repeat(3,minmax(0,1fr))}.wt-compare{grid-template-columns:1fr}.wt-box{padding:16px}}
+/* Products: selection, stock column and bulk status bar */
+.product-table .admin-table-head,.product-table>a{grid-template-columns:34px minmax(220px,1.5fr) 1fr .55fr .5fr .4fr .6fr 20px}
+.product-table>a.picked{background:#f1f4ff}
+.pick-cell{display:flex;align-items:center;justify-content:center;align-self:stretch;cursor:pointer}
+.pick-cell input{width:17px;height:17px;margin:0;accent-color:var(--ink);cursor:pointer}
+.pick-cell input:disabled{cursor:not-allowed}
+.stock-cell{font-weight:700;font-variant-numeric:tabular-nums}
+.stock-cell.empty{color:var(--red)}
+.launch-note{display:flex;align-items:center;gap:12px;margin:0 0 16px;padding:14px 16px;border:1px solid #c9d4ff;background:#eef2ff}
+.launch-note>svg{flex:none;color:var(--blue)}
+.launch-note p{margin:0;flex:1;font-size:13px;line-height:1.5}
+.launch-note button{flex:none}
+.bulk-bar{position:sticky;bottom:16px;z-index:20;display:flex;align-items:center;gap:10px;width:max-content;max-width:100%;margin:18px auto 0;padding:10px 10px 10px 18px;background:var(--ink);color:#fff;box-shadow:0 12px 30px #0003}
+.bulk-bar>span{margin-right:8px;font-size:13px}
+.bulk-bar .admin-secondary{background:transparent;color:#fff;border-color:#ffffff55}
+.bulk-clear{border:0;background:none;color:#ffffffb0;font-size:12px;font-weight:700;padding:0 8px;text-decoration:underline}
+@media(max-width:760px){.product-table>a{position:relative;padding-left:44px!important}.product-table>a>.pick-cell{position:absolute;left:12px;top:16px}.launch-note{flex-direction:column;align-items:flex-start}.bulk-bar{width:100%;flex-wrap:wrap}}
+.product-table>a .pick-cell input{pointer-events:none}
+.pick-cell:focus-visible{outline:2px solid var(--blue);outline-offset:-4px}

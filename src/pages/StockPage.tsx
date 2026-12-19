@@ -25,16 +25,13 @@ async function fetchAllPages<T>(path: string): Promise<T[]> {
 }
 
 async function fetchInventory() {
-  const [products, categories, active] = await Promise.all([
+  const [products, categories, stock] = await Promise.all([
     fetchAllPages<Product>('/api/v1/admin/products'),
     apiRequest<{ data: Category[] }>('/api/v1/admin/categories'),
-    apiRequest<{ data: LowStockVariant[] }>('/api/v1/admin/dashboards/low-stock?threshold=100000'),
+    // Active and draft products in one call: after the launch reset every product is a draft.
+    apiRequest<{ data: LowStockVariant[] }>('/api/v1/admin/dashboards/low-stock?threshold=2147483647&includeDrafts=true'),
   ])
-  // The bulk endpoint covers active products only; drafts are read one by one.
-  const drafts = await Promise.all(products
-    .filter((product) => product.status === 'draft' && product._count?.variants)
-    .map((product) => apiRequest<{ data: Product }>(`/api/v1/admin/products/${product.id}`)))
-  const variants: Variant[] = [...active.data, ...drafts.flatMap((result) => (result.data.variants ?? []).filter((variant) => !variant.archivedAt))]
+  const variants: Variant[] = stock.data
 
   const labels = new Map<string, string>()
   const label = (nodes: Category[], parent: string) => nodes.forEach((node) => {
