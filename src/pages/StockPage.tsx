@@ -83,6 +83,7 @@ function Photo({ src }: { src: string | null }) {
 
 const reasons: Record<InventoryLog['reason'], string> = {
   restock: 'Restock', adjustment: 'Recount / adjustment', web_order: 'Website order', pos_sale: 'POS sale', initial_stock: 'Initial stock',
+  purchase_receipt: 'Purchase delivery', supplier_return: 'Returned to supplier',
 }
 
 export function StockPage() {
