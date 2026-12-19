@@ -6,6 +6,7 @@ import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { apiRequest } from '../lib/api'
 import type { Category, InventoryLog, LowStockVariant, Paginated, Product, Variant } from '../types/admin'
+import { Select } from '../components/Select'
 
 type Mode = 'restock' | 'recount'
 type Level = 'all' | 'low' | 'out'
@@ -135,14 +136,14 @@ export function StockPage() {
         <input autoFocus type="search" value={query} onChange={(event) => { setQuery(event.target.value); setShown(50) }} placeholder="Search name, category, colour, size or SKU" aria-label="Search stock" />
         {query && <button type="button" aria-label="Clear search" onClick={() => setQuery('')}><X /></button>}
       </label>
-      <select value={category} onChange={(event) => setCategory(event.target.value)} aria-label="Category">
+      <Select value={category} onChange={(event) => setCategory(event.target.value)} aria-label="Category">
         <option value="">All categories</option>
         {categories.map((name) => <option key={name}>{name}</option>)}
-      </select>
-      {tab === 'audit' && <select value={reason} onChange={(event) => setReason(event.target.value)} aria-label="Type of change">
+      </Select>
+      {tab === 'audit' && <Select value={reason} onChange={(event) => setReason(event.target.value)} aria-label="Type of change">
         <option value="">All changes</option>
         {Object.entries(reasons).map(([value, text]) => <option value={value} key={value}>{text}</option>)}
-      </select>}
+      </Select>}
     </div>
     {tab === 'stock' && <div className="inv-levels">
       {([['all', 'All'], ['low', 'Low stock'], ['out', 'Out of stock']] as const).map(([value, text]) => <button key={value} aria-pressed={level === value} onClick={() => setLevel(value)}>{text}<b>{counts[value]}</b></button>)}

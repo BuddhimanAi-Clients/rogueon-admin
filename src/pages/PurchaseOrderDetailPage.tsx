@@ -11,6 +11,7 @@ import { API, KEYS, METHOD_LABEL, REASON_LABEL, RESOLUTION_LABEL, RESOLUTION_STY
 import type { OrderDetail, OrderLine, OrderReturn, ReturnReason, ReturnSource } from '../lib/purchasing'
 import { Modal, PaymentDialog, Progress, ResolutionDialog } from './PurchasingPage'
 import '../purchasing.css'
+import { Select } from '../components/Select'
 
 type Dialog = null | 'receive' | 'return' | 'payment' | 'close' | { void: string } | { outcome: OrderReturn }
 
@@ -228,7 +229,7 @@ function OrderReturnDialog({ order, onClose, onDone }: { order: OrderDetail; onC
         <button type="button" aria-pressed={source === 'stock'} onClick={() => { setSource('stock'); setQty({}) }}><Boxes />Found faulty later (from stock)</button>
       </div>
       <p className="po-hint">{source === 'rejected' ? 'These units were never added to stock, so stock does not change.' : 'These units are taken out of sellable stock now.'}</p>
-      <label><span>Reason</span><select value={reason} onChange={(event) => setReason(event.target.value as ReturnReason)}>{Object.entries(REASON_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+      <label><span>Reason</span><Select value={reason} onChange={(event) => setReason(event.target.value as ReturnReason)}>{Object.entries(REASON_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select></label>
       <div className="po-return-lines">{lines.length === 0 ? <p className="po-quiet">Nothing to return from here.</p> : lines.map((line) => <div key={line.id}>
         <strong>{line.variant.product.name} · {line.variant.color} {line.variant.size}<small>{source === 'rejected' ? `${line.heldRejectedQty} rejected waiting` : `${line.variant.stockQty} in stock`}</small></strong>
         <label><span>Qty</span><input type="number" min="0" max={limit(line)} value={qty[line.id] ?? ''} placeholder="0" onChange={(event) => setQty({ ...qty, [line.id]: event.target.value })} /></label>

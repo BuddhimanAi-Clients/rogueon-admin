@@ -5,6 +5,7 @@ import { ArrowRight, ClipboardList, Search, ShieldCheck } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { apiRequest } from '../lib/api'
 import type { AdminOrder, Paginated } from '../types/admin'
+import { Select } from '../components/Select'
 
 function paymentMode(order: AdminOrder) {
   return order.paymentMethod === 'cod'
@@ -39,7 +40,7 @@ export function OrdersPage() {
     </header>
     <section className="admin-toolbar wrap">
       <form onSubmit={submit}><Search/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Order number, name or email"/><button>Search</button></form>
-      {!pending && <><select value={params.get('status') ?? ''} onChange={(event) => filter('status', event.target.value)}><option value="">All order statuses</option>{['pending','confirmed','packed','shipped','delivered','cancelled'].map((status) => <option value={status} key={status}>{status}</option>)}</select><select value={params.get('paymentStatus') ?? ''} onChange={(event) => filter('paymentStatus', event.target.value)}><option value="">All payment statuses</option><option value="unpaid">Unpaid</option><option value="paid">Paid</option><option value="failed">Failed</option></select></>}
+      {!pending && <><Select value={params.get('status') ?? ''} onChange={(event) => filter('status', event.target.value)}><option value="">All order statuses</option>{['pending','confirmed','packed','shipped','delivered','cancelled'].map((status) => <option value={status} key={status}>{status}</option>)}</Select><Select value={params.get('paymentStatus') ?? ''} onChange={(event) => filter('paymentStatus', event.target.value)}><option value="">All payment statuses</option><option value="unpaid">Unpaid</option><option value="paid">Paid</option><option value="failed">Failed</option></Select></>}
     </section>
     {orders.isPending ? <div className="admin-loading">Loading orders…</div> : orders.data?.data.length ? <div className="admin-data-table orders-table">
       <div className="admin-table-head"><span>Order</span><span>Customer</span><span>Placed</span><span>Payment</span><span>Status</span><span>Total</span><span/></div>

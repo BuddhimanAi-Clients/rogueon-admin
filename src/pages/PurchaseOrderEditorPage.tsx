@@ -10,6 +10,7 @@ import { API, KEYS, bySize, getOrder, getSuppliers, npr, todayIso } from '../lib
 import type { CatalogProduct, OrderDetail } from '../lib/purchasing'
 import { SupplierDialog } from './PurchasingPage'
 import '../purchasing.css'
+import { Select } from '../components/Select'
 
 /** One row per variant on the order, kept with what is needed to show it. */
 type Line = { variantId: string; productId: string; productName: string; sku: string; size: string; color: string; imageUrl: string | null; qty: string; unitCost: string; locked: boolean }
@@ -112,10 +113,10 @@ function OrderForm({ existing }: { existing?: OrderDetail }) {
         <div className="admin-form">
           <label><span>Supplier</span>
             <div className="po-inline">
-              <select required value={supplierId} disabled={delivered} onChange={(event) => setSupplierId(event.target.value)}>
+              <Select required value={supplierId} disabled={delivered} onChange={(event) => setSupplierId(event.target.value)}>
                 <option value="">Choose a supplier…</option>
                 {(suppliers.data ?? []).filter((supplier) => supplier.isActive || supplier.id === supplierId).map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}
-              </select>
+              </Select>
               {!delivered && <button type="button" className="admin-secondary" onClick={() => setAddingSupplier(true)}><Plus />New</button>}
             </div>
             {delivered && <small>Goods have arrived, so the supplier is fixed.</small>}

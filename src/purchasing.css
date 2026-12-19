@@ -102,7 +102,7 @@
 /* Editor */
 .po-editor form{display:flex;flex-direction:column;gap:16px;padding-bottom:90px}
 .po-inline{display:flex;gap:8px}
-.po-inline select{flex:1}
+.po-inline :is(select,.ui-select){flex:1}
 .po-inline .admin-secondary{min-height:0;padding:8px 12px}
 .po-costs{grid-template-columns:repeat(3,1fr)}
 .po-lines{display:flex;flex-direction:column}

@@ -12,6 +12,7 @@ import {
 import type { CatalogProduct, OrderSummary, Overview, Payment, PaymentMethod, Resolution, ReturnReason, ReturnRow, Supplier } from '../lib/purchasing'
 import type { Paginated } from '../types/admin'
 import '../purchasing.css'
+import { Select } from '../components/Select'
 
 type Tab = 'overview' | 'orders' | 'suppliers' | 'returns' | 'payments'
 const TABS: Array<[Tab, string, typeof Factory]> = [['overview', 'Overview', ClipboardList], ['orders', 'Purchase orders', Truck], ['suppliers', 'Suppliers', Factory], ['returns', 'Returns to factory', Undo2], ['payments', 'Payments', Wallet]]
@@ -122,7 +123,7 @@ function OrdersTab() {
   return <>
     <div className="inv-toolbar">
       <label className="inv-search"><Search /><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search PO number, factory invoice, supplier, product or SKU" aria-label="Search purchase orders" /></label>
-      <select value={supplier} onChange={(event) => set('supplier', event.target.value)} aria-label="Supplier"><option value="">All suppliers</option>{(suppliers.data ?? []).map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}</select>
+      <Select value={supplier} onChange={(event) => set('supplier', event.target.value)} aria-label="Supplier"><option value="">All suppliers</option>{(suppliers.data ?? []).map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}</Select>
     </div>
     <div className="inv-levels">{FILTERS.map(([value, label]) => <button key={value} aria-pressed={status === value} onClick={() => set('status', value)}>{label}</button>)}</div>
     {orders.isPending ? <div className="admin-loading">Loading orders…</div>
@@ -314,8 +315,8 @@ function StockReturnDialog({ onClose }: { onClose: () => void }) {
   return <Modal title="Return to factory" eyebrow="FROM STOCK" onClose={onClose}>
     <form className="admin-form" onSubmit={(event: FormEvent) => { event.preventDefault(); if (valid && !save.isPending) save.mutate() }}>
       <p className="po-hint wide">For defects found on the shelf or returned by customers. Units rejected when a delivery arrived are returned from that purchase order instead, so stock is not touched twice.</p>
-      <label><span>Supplier</span><select required value={supplierId} onChange={(event) => setSupplierId(event.target.value)}><option value="">Choose…</option>{(suppliers.data ?? []).map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
-      <label><span>Reason</span><select value={reason} onChange={(event) => setReason(event.target.value as ReturnReason)}>{Object.entries(REASON_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+      <label><span>Supplier</span><Select required value={supplierId} onChange={(event) => setSupplierId(event.target.value)}><option value="">Choose…</option>{(suppliers.data ?? []).map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}</Select></label>
+      <label><span>Reason</span><Select value={reason} onChange={(event) => setReason(event.target.value as ReturnReason)}>{Object.entries(REASON_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select></label>
       <div className="wide po-find">
         <label className="inv-search"><Search /><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Find the product to send back" aria-label="Find product" /></label>
         {debounced.length > 1 && <div className="po-find-results">{results.isPending ? <small>Searching…</small> : (results.data ?? []).flatMap((product) => [...product.variants].sort((a, b) => a.color.localeCompare(b.color) || bySize(a.size, b.size)).map((variant) => <button type="button" key={variant.id} disabled={variant.stockQty <= 0} onClick={() => add(product, variant)}>{product.name} · {variant.color} {variant.size}<small>{variant.stockQty} in stock</small></button>))}</div>}
@@ -387,10 +388,10 @@ export function PaymentDialog({ onClose, supplierId: fixedSupplier, order }: { o
         <button type="button" aria-pressed={kind === 'payment'} onClick={() => setKind('payment')}><Banknote />We paid them</button>
         <button type="button" aria-pressed={kind === 'refund'} onClick={() => setKind('refund')}><Undo2 />They paid us back</button>
       </div>
-      {!fixedSupplier && <label className="wide"><span>Supplier</span><select required value={supplierId} onChange={(event) => setSupplierId(event.target.value)}><option value="">Choose…</option>{(suppliers.data ?? []).map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}</select>{chosen && <small>Balance now: {Number(chosen.balance) >= 0 ? `${npr(chosen.balance)} owed` : `${npr(-Number(chosen.balance))} credit`}</small>}</label>}
+      {!fixedSupplier && <label className="wide"><span>Supplier</span><Select required value={supplierId} onChange={(event) => setSupplierId(event.target.value)}><option value="">Choose…</option>{(suppliers.data ?? []).map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}</Select>{chosen && <small>Balance now: {Number(chosen.balance) >= 0 ? `${npr(chosen.balance)} owed` : `${npr(-Number(chosen.balance))} credit`}</small>}</label>}
       <label><span>Amount (Rs.)</span><input autoFocus required type="number" min="0.01" step="0.01" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} /></label>
       <label><span>Date</span><input required type="date" value={paidAt} max={todayIso()} onChange={(event) => setPaidAt(event.target.value)} /></label>
-      <label><span>Method</span><select value={method} onChange={(event) => setMethod(event.target.value as PaymentMethod)}>{Object.entries(METHOD_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+      <label><span>Method</span><Select value={method} onChange={(event) => setMethod(event.target.value as PaymentMethod)}>{Object.entries(METHOD_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select></label>
       <label><span>Reference <em className="po-optional">optional</em></span><input maxLength={120} value={reference} onChange={(event) => setReference(event.target.value)} placeholder="Transaction / cheque number" /></label>
       <label className="wide"><span>Notes <em className="po-optional">optional</em></span><input maxLength={1000} value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="e.g. 50% advance" /></label>
       <footer><button type="button" className="admin-secondary" onClick={onClose}>Cancel</button><button className="admin-primary" disabled={!valid || save.isPending}>{save.isPending ? 'Saving…' : 'Record'}</button></footer>
