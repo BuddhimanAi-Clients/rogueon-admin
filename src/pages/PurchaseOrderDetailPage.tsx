@@ -189,10 +189,10 @@ function ReceiveDialog({ order, onClose, onDone }: { order: OrderDetail; onClose
         <div className="po-receive-head"><span>Item</span><span>Owed</span><span>Good</span><span>Faulty</span><span>What is wrong</span></div>
         {lines.map((line) => <div key={line.id} className={value(get(line.id).accepted) > line.outstandingQty ? 'over' : ''}>
           <strong>{line.variant.product.name}<small>{line.variant.color} · {line.variant.size}</small></strong>
-          <span>{line.outstandingQty}</span>
-          <input aria-label={`Good units of ${line.variant.sku}`} type="number" min="0" inputMode="numeric" value={get(line.id).accepted} onChange={(event) => set(line.id, { accepted: event.target.value })} placeholder="0" />
-          <input aria-label={`Faulty units of ${line.variant.sku}`} type="number" min="0" inputMode="numeric" value={get(line.id).rejected} onChange={(event) => set(line.id, { rejected: event.target.value })} placeholder="0" />
-          <input aria-label={`Fault on ${line.variant.sku}`} maxLength={300} disabled={!value(get(line.id).rejected)} value={get(line.id).reason} onChange={(event) => set(line.id, { reason: event.target.value })} placeholder={value(get(line.id).rejected) ? 'stains, stitching…' : ''} />
+          <span className="po-rc"><i>Owed</i>{line.outstandingQty}</span>
+          <label className="po-rc"><i>Good</i><input aria-label={`Good units of ${line.variant.sku}`} type="number" min="0" inputMode="numeric" value={get(line.id).accepted} onChange={(event) => set(line.id, { accepted: event.target.value })} placeholder="0" /></label>
+          <label className="po-rc"><i>Faulty</i><input aria-label={`Faulty units of ${line.variant.sku}`} type="number" min="0" inputMode="numeric" value={get(line.id).rejected} onChange={(event) => set(line.id, { rejected: event.target.value })} placeholder="0" /></label>
+          <label className="po-rc po-rc-reason"><i>What is wrong</i><input aria-label={`Fault on ${line.variant.sku}`} maxLength={300} disabled={!value(get(line.id).rejected)} value={get(line.id).reason} onChange={(event) => set(line.id, { reason: event.target.value })} placeholder={value(get(line.id).rejected) ? 'stains, stitching…' : ''} /></label>
         </div>)}
       </div>
       {over.length > 0 && <label className="admin-toggle po-warn"><input type="checkbox" checked={confirmOver} onChange={(event) => setConfirmOver(event.target.checked)} /><span><strong>More than owed</strong><small>{over.map((line) => `${line.variant.sku}: ${value(get(line.id).accepted)} good but ${line.outstandingQty} owed`).join(' · ')}. Tick to confirm the factory really sent extra.</small></span></label>}

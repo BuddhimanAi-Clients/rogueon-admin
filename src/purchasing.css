@@ -46,6 +46,8 @@
 .po-payments .admin-table-head,.po-payments>article{grid-template-columns:.8fr 1.2fr .8fr 1fr 1fr 110px}
 .po-payments a{color:var(--blue);font-weight:700;font-size:12.5px}
 .po-payments .admin-danger{min-height:32px;padding:6px 10px}
+.po-payments small{display:block}
+.po-pay-delete{display:none}.po-payments .admin-danger:focus .po-pay-delete{display:inline}
 
 /* Suppliers */
 .po-suppliers{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
@@ -84,6 +86,8 @@
 .po-choices strong{font-size:12.5px}
 .po-choices small{font-size:12px;color:var(--muted);line-height:1.4}
 .po-find{display:flex;flex-direction:column;gap:6px}
+.admin-form .po-find .inv-search{display:flex;flex-direction:row;align-items:center;gap:8px}
+.admin-form .po-find .inv-search input{flex:1;min-width:0;border:0;padding:10px 0;font-size:16px}
 .po-find-results{display:flex;flex-direction:column;max-height:200px;overflow:auto;border:1px solid var(--line);background:#fff}
 .po-find-results button{display:flex;justify-content:space-between;gap:10px;border:0;border-bottom:1px solid var(--line);background:none;padding:9px 12px;text-align:left;font-size:12.5px}
 .po-find-results button:hover:not(:disabled){background:#f3f5ff}
@@ -191,26 +195,87 @@
 .po-receive-table strong small{font-weight:500;color:var(--muted)}
 .po-receive-table>div>span{font-size:12.5px;text-align:center}
 .po-receive-meta{display:grid;grid-template-columns:150px 1fr 1.4fr;gap:10px}
+.po-rc{display:block;min-width:0}.po-rc>i{display:none}
 .po-warn{border-color:#d79a12!important;background:#fffaf0!important}
 .po-sum{margin-right:auto;align-self:center;font-size:12.5px;font-weight:700}
 
 @media(max-width:1100px){.po-overview,.po-columns{grid-template-columns:1fr}.po-savebar{left:205px}}
 @media(max-width:760px){
   .purchasing .admin-head-actions,.po-detail .admin-head-actions{justify-content:flex-start}
-  .po-savebar{left:0;flex-wrap:wrap;padding:10px 15px}
-  .po-savebar>div:last-child{width:100%}.po-savebar>div:last-child>*{flex:1}
+  .po-savebar{left:0;flex-wrap:wrap;gap:8px 12px;padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+  .po-savebar .po-total span{display:none}
+  .po-savebar .po-total strong{font-size:22px}
+  .po-savebar>div:last-child{flex:1;min-width:55%;justify-content:flex-end}.po-savebar>div:last-child>*{flex:1;min-height:42px;padding:0 10px;justify-content:center}
+  .po-savebar .po-problem{order:3;flex-basis:100%}
+  .po-editor{padding-bottom:120px}
   .po-costs,.po-receive-meta{grid-template-columns:1fr}
   .po-line-head{display:none}
-  .po-line{grid-template-columns:1fr 1fr;gap:6px 10px}
-  .po-line strong{grid-column:1/-1}
+  .po-line{grid-template-columns:1fr 1fr 1fr;gap:8px 10px;padding:12px 14px}
+  .po-line strong{grid-column:1/3;font-size:13.5px}
+  .po-line>small:first-of-type{display:none}
+  .po-line>:last-child{grid-column:3;grid-row:1;justify-self:end}
+  .po-line input{font-size:16px;padding:9px}
+  .po-line b.po-rc{text-align:left;align-self:start;font-size:14px}
+  .po-line .po-rc>i{display:block;margin-bottom:4px;font-style:normal;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)}
   .po-group>header{flex-wrap:wrap}.po-cost-all{width:100%}
   .po-items-head{display:none}
   .po-item{grid-template-columns:1fr 1fr 1fr}
   .po-item-main{grid-column:1/-1}
   .po-item>span::before{content:attr(data-label);font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)}
-  .po-receive-head{display:none}
-  .po-receive-table>div{grid-template-columns:1fr 1fr 1fr}
-  .po-receive-table>div>strong,.po-receive-table>div>input:last-child{grid-column:1/-1}
+  .po-receive-table>.po-receive-head{display:none}
+  .po-receive-table{max-height:none;overflow:visible}
+  .po-receive-table>div{grid-template-columns:.7fr 1fr 1fr;gap:8px 10px;padding:12px}
+  .po-receive-table>div>strong,.po-receive-table>div>.po-rc-reason{grid-column:1/-1}
+  .po-rc>i{display:block;margin-bottom:4px;font-style:normal;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);text-align:left}
+  .po-receive-table>div>span.po-rc{text-align:left;font-size:16px;font-weight:700;align-self:start}
+  .po-receive-table input{font-size:16px;padding:10px}
+  .po-rc-reason:has(input:disabled){display:none}
+  .po-receive-tools{flex-wrap:wrap}.po-receive-tools .admin-secondary{flex:1}
   .po-bars{gap:4px;padding:14px 10px}
   .po-pager{flex-wrap:wrap}
+  /* Payments as cards: date and supplier left, amount right, details below */
+  .po-payments>article{grid-template-columns:1fr auto!important;gap:4px 12px}
+  .po-payments>article>*{grid-column:auto!important}
+  .po-payments .po-pay-date{grid-column:1/-1!important;font-size:11px;color:var(--muted)}
+  .po-payments .po-pay-supplier{grid-row:2}
+  .po-payments .po-pay-amount{grid-row:2;grid-column:2!important;text-align:right;font-size:15px}
+  .po-payments [data-label]{margin-top:6px}
+  .po-payments [data-label]::before{content:attr(data-label);display:block;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)}
+  .po-payments .admin-danger{grid-column:1/-1!important;justify-self:start;margin-top:8px}
+  .po-payments .po-pay-delete{display:inline}
+  /* Summary cards two per row, compact */
+  .purchasing .metric-grid,.po-detail .metric-grid{grid-template-columns:1fr 1fr!important;gap:8px}
+  .purchasing .metric-grid article,.po-detail .metric-grid article{min-height:0;padding:12px}
+  .purchasing .metric-grid strong,.po-detail .metric-grid strong{font-size:26px;margin:10px 0 4px}
+  .purchasing .metric-grid small,.po-detail .metric-grid small{font-size:10.5px;line-height:1.35}
+  /* Panel headers: title row, then the summary or button under it when space runs out */
+  .po-detail .admin-panel>header{flex-wrap:wrap;gap:8px}
+  .po-detail .admin-panel>header>div p{white-space:nowrap}
+  .po-detail .admin-panel>header>span{flex-basis:100%}
+  /* Delivery header: number and mistake link on one line, details below */
+  .po-timeline header{flex-wrap:wrap}
+  .po-timeline header>span{order:3;flex-basis:100%}
+  .po-timeline header>.po-link,.po-timeline header>em{margin-left:auto}
+  /* Colour x size grid: fit four sizes on a phone */
+  .po-grid-tools{display:grid;grid-template-columns:1fr auto;align-items:end;gap:8px}
+  .po-grid-tools label{width:auto}
+  .po-grid-tools label:last-child{margin-left:0;grid-column:1/-1}
+  .po-grid-tools input,.po-grid input{font-size:16px}
+  .po-grid th,.po-grid td{padding:6px 3px}
+  .po-grid tbody th{padding-left:8px;font-size:11.5px;white-space:normal;max-width:64px}
+  .po-grid td{min-width:58px}
+  .po-grid td small{font-size:9.5px}
+  /* Tables become labelled cards */
+  .po-scorecard .admin-data-table>article{min-width:0;grid-template-columns:1fr 1fr 1fr!important}
+  .po-scorecard .admin-data-table>article>strong{grid-column:1/-1}
+  .po-scorecard [data-label]::before,.po-orders [data-label]::before{content:attr(data-label);display:block;margin-bottom:2px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)}
+  .po-orders>a>.po-status-cell{grid-column:1/-1;flex-wrap:wrap}
+  /* Tabs scroll sideways inside their own strip instead of widening the page */
+  .purchasing .inv-tabs{overflow-x:auto;scrollbar-width:none;margin-left:-14px;margin-right:-14px;padding:0 14px}
+  .purchasing .inv-tabs::-webkit-scrollbar{display:none}
+  .purchasing .inv-tabs button{flex:none;white-space:nowrap;padding:12px 10px}
+  /* Header actions: main action full width on top, the others side by side */
+  .admin-page.purchasing .admin-head-actions,.admin-page.po-detail .admin-head-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+  .purchasing .admin-head-actions>*,.po-detail .admin-head-actions>*{justify-content:center;width:100%;min-width:0}
+  .purchasing .admin-head-actions>.admin-primary,.po-detail .admin-head-actions>.admin-primary{grid-column:1/-1;order:-1}
 }

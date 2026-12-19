@@ -85,11 +85,11 @@ function OverviewTab({ go }: { go: (tab: Tab, extra?: Record<string, string>) =>
           <div className="admin-table-head"><span>Supplier</span><span>Orders</span><span>Units delivered</span><span>Faulty</span><span>Avg. lead time</span><span>Balance</span></div>
           {data.suppliers.map((row) => <article key={row.id} onClick={() => go('orders', { supplier: row.id })}>
             <strong>{row.name}{!row.isActive && <em className="admin-status neutral">inactive</em>}</strong>
-            <span>{row.orders}</span>
-            <span>{row.unitsDelivered.toLocaleString()}</span>
-            <span className={row.defectRate !== null && row.defectRate >= 5 ? 'po-bad' : ''}>{row.faultyUnits} {row.defectRate !== null && `(${row.defectRate}%)`}</span>
-            <span>{row.averageLeadDays === null ? '—' : `${row.averageLeadDays} days`}</span>
-            <Balance value={row.balance} />
+            <span data-label="Orders">{row.orders}</span>
+            <span data-label="Delivered">{row.unitsDelivered.toLocaleString()}</span>
+            <span data-label="Faulty" className={row.defectRate !== null && row.defectRate >= 5 ? 'po-bad' : ''}>{row.faultyUnits} {row.defectRate !== null && `(${row.defectRate}%)`}</span>
+            <span data-label="Lead time">{row.averageLeadDays === null ? '—' : `${row.averageLeadDays} day${row.averageLeadDays === 1 ? '' : 's'}`}</span>
+            <span data-label="Balance"><Balance value={row.balance} /></span>
           </article>)}
         </div>}
     </section>
@@ -133,10 +133,10 @@ function OrdersTab() {
           <div className="admin-table-head"><span>Order</span><span>Supplier</span><span>Ordered</span><span>Received</span><span>Value</span><span>Status</span></div>
           {orders.data.data.map((order) => <Link key={order.id} to={`/purchasing/orders/${order.id}`}>
             <div><strong>{order.poNumber}</strong><small>{day(order.orderDate)}{order.supplierReference && ` · ${order.supplierReference}`}</small></div>
-            <span>{order.supplier.name}</span>
-            <span>{order.totals.orderedQty} units<small>{order.lineCount} line{order.lineCount === 1 ? '' : 's'}</small></span>
-            <span><Progress order={order} /></span>
-            <span>{npr(order.totals.orderValue)}</span>
+            <span data-label="Supplier">{order.supplier.name}</span>
+            <span data-label="Ordered">{order.totals.orderedQty} units<small>{order.lineCount} line{order.lineCount === 1 ? '' : 's'}</small></span>
+            <span data-label="Received"><Progress order={order} /></span>
+            <span data-label="Value">{npr(order.totals.orderValue)}</span>
             <span className="po-status-cell"><em className={`admin-status ${STATUS_STYLE[order.status]}`}>{STATUS_LABEL[order.status]}</em>{order.overdue && <em className="admin-status cancelled">Late</em>}</span>
           </Link>)}
         </div>
@@ -352,12 +352,12 @@ function PaymentsTab({ onNew }: { onNew: () => void }) {
     <div className="admin-data-table po-payments">
       <div className="admin-table-head"><span>Date</span><span>Supplier</span><span>Order</span><span>Method</span><span>Amount</span><span /></div>
       {payments.data.data.map((payment) => <article key={payment.id}>
-        <span>{day(payment.paidAt)}</span>
-        <strong>{payment.supplier?.name}</strong>
-        <span>{payment.purchaseOrder ? <Link to={`/purchasing/orders/${payment.purchaseOrder.id}`}>{payment.purchaseOrder.poNumber}</Link> : 'General'}</span>
-        <span>{METHOD_LABEL[payment.method]}{payment.reference && <small>{payment.reference}</small>}</span>
-        <strong className={payment.kind === 'refund' ? 'po-credit' : ''}>{payment.kind === 'refund' ? `+ ${npr(payment.amount)} refund` : npr(payment.amount)}</strong>
-        <button className="admin-danger" disabled={remove.isPending} onBlur={() => setConfirming('')} onClick={() => (confirming === payment.id ? remove.mutate(payment.id) : setConfirming(payment.id))}><Trash2 />{confirming === payment.id ? 'Confirm' : ''}</button>
+        <span className="po-pay-date">{day(payment.paidAt)}</span>
+        <strong className="po-pay-supplier">{payment.supplier?.name}</strong>
+        <span data-label="Order">{payment.purchaseOrder ? <Link to={`/purchasing/orders/${payment.purchaseOrder.id}`}>{payment.purchaseOrder.poNumber}</Link> : 'General'}</span>
+        <span data-label="Method">{METHOD_LABEL[payment.method]}{payment.reference && <small>{payment.reference}</small>}</span>
+        <strong className={`po-pay-amount${payment.kind === 'refund' ? ' po-credit' : ''}`}>{payment.kind === 'refund' ? `+ ${npr(payment.amount)} refund` : npr(payment.amount)}</strong>
+        <button className="admin-danger" disabled={remove.isPending} onBlur={() => setConfirming('')} onClick={() => (confirming === payment.id ? remove.mutate(payment.id) : setConfirming(payment.id))}><Trash2 /><span className="po-pay-delete">{confirming === payment.id ? 'Confirm delete' : 'Delete'}</span></button>
       </article>)}
     </div>
     <Pager page={page} pages={payments.data.pagination.totalPages} total={payments.data.pagination.total} onPage={setPage} />

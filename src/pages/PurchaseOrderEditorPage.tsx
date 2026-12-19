@@ -145,9 +145,9 @@ function OrderForm({ existing }: { existing?: OrderDetail }) {
                 {[...group].sort((a, b) => a.color.localeCompare(b.color) || bySize(a.size, b.size)).map((line) => <div className="po-line" key={line.variantId}>
                   <strong>{line.color} · {line.size}</strong>
                   <small>{line.sku}</small>
-                  <input aria-label={`Quantity of ${line.sku}`} type="number" min="1" step="1" inputMode="numeric" value={line.qty} onChange={(event) => update(line.variantId, { qty: event.target.value })} />
-                  <input aria-label={`Unit cost of ${line.sku}`} type="number" min="0" step="0.01" inputMode="decimal" value={line.unitCost} onChange={(event) => update(line.variantId, { unitCost: event.target.value })} />
-                  <b>{npr(number(line.qty) * number(line.unitCost))}</b>
+                  <label className="po-rc"><i>Qty</i><input aria-label={`Quantity of ${line.sku}`} type="number" min="1" step="1" inputMode="numeric" value={line.qty} onChange={(event) => update(line.variantId, { qty: event.target.value })} /></label>
+                  <label className="po-rc"><i>Unit cost</i><input aria-label={`Unit cost of ${line.sku}`} type="number" min="0" step="0.01" inputMode="decimal" value={line.unitCost} onChange={(event) => update(line.variantId, { unitCost: event.target.value })} /></label>
+                  <b className="po-rc"><i>Total</i>{npr(number(line.qty) * number(line.unitCost))}</b>
                   {line.locked ? <small title="Goods arrived for this line">received</small> : <button type="button" className="po-icon" aria-label={`Remove ${line.sku}`} onClick={() => remove([line.variantId])}><X /></button>}
                 </div>)}
               </div>
