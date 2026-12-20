@@ -739,3 +739,5 @@ select.ui-select-native{position:absolute!important;width:1px!important;height:1
 }
 .pgroup-warn{margin:0}
 .pgroup-warn span.plain{text-decoration:none}
+.pgroup-title small{display:flex;align-items:center;gap:8px}
+.cat-chip{display:inline-block;background:#eef0f6;color:#30364a;border:1px solid #d9ddea;padding:2px 7px;font-size:10px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;white-space:nowrap}

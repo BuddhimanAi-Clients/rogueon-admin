@@ -54,7 +54,7 @@ export function ProductGroup({ product, picked, onToggle, onSameName, search }: 
         <span className="pgroup-photo">{product.images[0] ? <Img size="thumb" src={product.images[0]} alt=""/> : <span className="no-photo"><ImageOff aria-hidden="true"/>No photo</span>}</span>
         <span className="pgroup-title">
           <strong>{product.name}</strong>
-          <small>{product.category.name}{price ? <> · {price}</> : null}</small>
+          <small><span className="cat-chip">{product.category.name}</span>{price ? <span>{price}</span> : null}</small>
         </span>
         <span className="pgroup-meta">
           <em className={`admin-status ${product.status}`}>{product.status === 'active' ? 'live' : product.status}</em>
@@ -64,10 +64,10 @@ export function ProductGroup({ product, picked, onToggle, onSameName, search }: 
       </Link>
     </div>
     {others > 0 && (showingThem
-      ? <p className="pgroup-warn"><AlertTriangle aria-hidden="true"/><span className="plain"><b>Same name as {others} other product{others === 1 ? '' : 's'}.</b> To fix: keep one, add the other colours to it as variants with their stock, then archive the rest.</span></p>
+      ? <p className="pgroup-warn"><AlertTriangle aria-hidden="true"/><span className="plain"><b>Same name and category as {others} other product{others === 1 ? '' : 's'}.</b> To fix: keep one, add the other colours to it as variants with their stock, then archive the rest.</span></p>
       : <button type="button" className="pgroup-warn" onClick={() => onSameName(product.name)}>
         <AlertTriangle aria-hidden="true"/>
-        <span><b>{others} other product{others === 1 ? ' has' : 's have'} the same name.</b> One product should hold every colour as variants. Show them</span>
+        <span><b>{others} other {product.category.name} product{others === 1 ? ' has' : 's have'} this same name.</b> It should be one product with every colour inside. Show them</span>
       </button>)}
     <Link to={href} className="pgroup-variants" tabIndex={-1} aria-label={`${product.name}: ${variants.length} variant${variants.length === 1 ? '' : 's'}`}>
       {colours.length ? colours.map((group) => <div className="pgroup-colour" key={group.color}>
