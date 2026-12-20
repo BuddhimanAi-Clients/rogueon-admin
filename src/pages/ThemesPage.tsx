@@ -7,7 +7,7 @@ const STORE_URL = (import.meta.env.VITE_STORE_URL ?? 'https://www.rogueon.store'
 
 const THEMES = [
   { id: 'winter', name: 'Winter', icon: '❄️', what: 'Soft snow falling across the website.', when: 'December to February' },
-  { id: 'christmas', name: 'Christmas', icon: '🎄', what: 'Soft snow, warm fairy lights under the menu, and glass baubles on the home page that lift away as shoppers scroll.', when: 'Mid December to New Year' },
+  { id: 'christmas', name: 'Christmas', icon: '🎄', what: 'Christmas red across the site, a Santa hat on the logo, soft snow and warm fairy lights. On the home page: glass baubles, a snowman and Santa waving, which slip away as shoppers scroll.', when: 'Mid December to New Year' },
   { id: 'new-year', name: 'New Year', icon: '🎆', what: 'Fireworks, confetti and warm gold lights.', when: 'New Year, Losar, Nepali New Year' },
   { id: 'holi', name: 'Holi', icon: '🎨', what: 'Clouds of colour powder drifting in from the sides.', when: 'Fagun Purnima (March)' },
   { id: 'dashain', name: 'Dashain', icon: '🪁', what: 'Kites riding the wind and marigold petals.', when: 'September or October' },
