@@ -666,3 +666,5 @@ select.ui-select-native{position:absolute!important;width:1px!important;height:1
 .ui-select>.ui-select-value{display:block!important;flex:1 1 auto;margin:0;padding:0;font:inherit;color:inherit;text-transform:none;letter-spacing:normal;opacity:1}
 .ui-select>.ui-select-value.placeholder{color:var(--muted,#777)}
 .variant-create .ui-select{padding-left:7px;padding-right:6px;gap:4px}
+
+.admin-toolbar form button.admin-search-clear{background:none;color:var(--muted);padding:0 12px}.admin-toolbar form input::-webkit-search-cancel-button{display:none}.admin-toolbar form:focus-within{border-color:var(--blue)}
