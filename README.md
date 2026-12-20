@@ -43,7 +43,8 @@ Deployed on Vercel; `vercel.json` rewrites every path to `index.html`.
 |---|---|
 | `/login` | sign in |
 | `/` | dashboard: Website vs POS sales, low stock |
-| `/products`, `/products/:id` | products as boxes with variants grouped by colour (sizes show stock), filters by category and status, sort by name, warning when products share a name; detail: variants, photos by colour, member-discount switch |
+| `/reports` | business reports for any period (today, yesterday, 7 or 30 days, this or last month, this year, 12 months, custom): sales, profit, discounts, payments, best sellers, categories, buying and stock, cashiers, customers, what is running out or not selling, compared with the period before; Download Excel gives the full detail |
+| `/products`, `/products/:id` | products as boxes with variants grouped by colour (sizes show stock), filters by category and status, sort by name, warning when products share a name; detail: variants with price and cost (cost feeds profit in Reports), photos by colour, member-discount switch |
 | `/products/import` | bulk import from the Excel template plus photo folders (PNG only), with a step-by-step guide |
 | `/offers`, `/offers/new`, `/offers/:id` | sales: percentage, all / category / chosen products, schedule (Nepal time), colours, live preview, pause and end |
 | `/categories` | category tree and category photos |
