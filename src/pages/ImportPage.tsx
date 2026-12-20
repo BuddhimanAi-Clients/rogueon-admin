@@ -17,10 +17,10 @@ type Summary = {
   photos: { toUpload: number; alreadyImported: number; notAttached: number }
 }
 type Plan = { errors: Issue[]; warnings: Issue[]; suggestions: Suggestion[]; summary: Summary }
-type Applied = { importId: string; summary: Summary; products: Array<{ id: string; name: string; created: boolean; photos: PlannedPhoto[] }> }
+type Applied = { importId: string; summary: Summary; products: Array<{ id: string; name: string; created: boolean; makeLive?: boolean; photos: PlannedPhoto[] }> }
 type ImportRun = { id: string; createdAt: string; completedAt: string | null; summary: Partial<Summary> & { photosResult?: { uploaded: number; skipped: number; failed: number } | null }; actor: { name: string } | null }
 type Progress = { done: number; total: number; label: string }
-type Result = { products: number; uploaded: number; skipped: number; failed: string[] }
+type Result = { products: number; uploaded: number; skipped: number; failed: string[]; notLive: string[] }
 
 const FIELD_BY_KIND: Record<Suggestion['kind'], Array<keyof SheetRow>> = { category: ['category', 'parentCategory'], product: ['productName'], colour: ['colour'] }
 const KIND_LABEL: Record<Suggestion['kind'], string> = { category: 'Category', product: 'Product', colour: 'Colour' }
@@ -135,8 +135,21 @@ export function ImportPage() {
           }
         }
       }
+      // New products are created as drafts. Those the file marked active go live
+      // now that their photos are in; any still missing a photo stay drafts.
+      const notLive: string[] = []
+      const liveIds = applied.products.filter((product) => product.makeLive).map((product) => product.id)
+      for (let start = 0; start < liveIds.length; start += 500) {
+        setProgress({ done: pending.length, total: pending.length, label: 'Making products live…' })
+        try {
+          const response = await apiRequest<{ data: { skipped: Array<{ name: string | null; reason: string }> } }>('/api/v1/admin/products/status', { method: 'PATCH', body: JSON.stringify({ ids: liveIds.slice(start, start + 500), status: 'active' }) })
+          response.data.skipped.forEach((entry) => notLive.push(`${entry.name ?? 'Product'} ${entry.reason}`))
+        } catch (error) {
+          notLive.push(`Could not make products live: ${error instanceof Error ? error.message : 'request failed'}`)
+        }
+      }
       await apiRequest(`/api/v1/admin/imports/products/${applied.importId}/complete`, { method: 'POST', body: JSON.stringify({ photos: { uploaded, skipped, failed: failed.length } }) }).catch(() => undefined)
-      setResult({ products: applied.products.length, uploaded, skipped, failed })
+      setResult({ products: applied.products.length, uploaded, skipped, failed, notLive })
       client.invalidateQueries({ queryKey: ['admin-product-imports'] })
       client.invalidateQueries({ queryKey: ['admin-products'] })
       client.invalidateQueries({ queryKey: ['admin-categories'] })
@@ -315,6 +328,7 @@ export function ImportPage() {
             <article><span>Photos uploaded</span><strong>{result.uploaded}</strong><small>{result.skipped} already there</small></article>
             <article className={result.failed.length ? 'bad' : ''}><span>Photos not uploaded</span><strong>{result.failed.length}</strong><small>{result.failed.length ? 'choose the same files again to retry' : 'none'}</small></article>
           </div>
+          {result.notLive.length > 0 && <ul className="import-issues">{result.notLive.map((line) => <li key={line}><b>Draft</b><span>Not live</span><p>{line}. Upload its photos, then make it live from Products.</p></li>)}</ul>}
           {result.failed.length > 0 && <ul className="import-issues">{result.failed.slice(0, 100).map((line) => <li key={line}><b>Photo</b><span>Failed</span><p>{line}</p></li>)}</ul>}
           <footer className="import-actions">
             <button type="button" className="admin-table-action" onClick={reset}>Import more</button>
