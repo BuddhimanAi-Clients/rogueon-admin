@@ -892,8 +892,11 @@ i.pos{background:var(--pos)}
   .report-cost-note{flex-direction:column;align-items:flex-start}
   .report-more{flex-direction:column;align-items:stretch}
   .report-table td,.report-table th{padding:8px 9px}
+  .report-card>header{flex-wrap:wrap;gap:3px 10px}
+  .report-table th{white-space:normal;vertical-align:bottom}
 }
 @media(max-width:340px){.report-kpis{grid-template-columns:1fr}}
+@media(max-width:375px){.report-table{font-size:11.5px}.report-table td small{white-space:normal}.report-table td,.report-table th{padding:8px 5px}.report-table th{font-size:10px;letter-spacing:.2px}}
 @media(max-width:760px){.kpi strong{font-size:22px}.kpi-sub{font-size:10.5px}}
 
 /* PR parcels in Web sales & shipping (components/PrReceiver.tsx) */
