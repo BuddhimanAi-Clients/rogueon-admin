@@ -57,7 +57,7 @@ export function ReportsPage() {
         <article className="report-card"><header><h2>Busiest days</h2><span>Net sales by weekday</span></header><BarList rows={data.weekdays.map((row) => ({ label: row.day, value: row.netSales, text: row.netSales ? rsShort(row.netSales) : '–', sub: row.transactions ? `${row.transactions} sale${row.transactions === 1 ? '' : 's'}` : undefined }))} empty="" keepZero /></article>
       </section>
       <Attention data={data} />
-      <section className="report-card"><header><h2>Best-selling products</h2><span>By net sales · top {data.products.length}</span></header><ProductsTable rows={data.products} /></section>
+      <section className="report-card"><header><h2>Best-selling products</h2><span>{data.products.length ? `By net sales · top ${data.products.length}` : 'By net sales'}</span></header><ProductsTable rows={data.products} /></section>
       <section className="report-grid two">
         <article className="report-card"><header><h2>Categories</h2><span>Sales and stock</span></header><CategoriesTable rows={data.categories} /></article>
         <article className="report-card"><header><h2>Buying and stock</h2><span>From the factory, and on the shelf now</span></header><BuyingStock data={data} /></article>
@@ -243,7 +243,7 @@ function BuyingStock({ data }: { data: ReportOverview }) {
     <div><dt><Wallet aria-hidden="true" />Paid to suppliers</dt><dd><b>{rs(purchases.paidToSuppliers)}</b></dd></div>
     <div><dt>Pieces in stock now</dt><dd><b>{count(stock.units)}</b></dd></div>
     <div><dt>Stock value at selling price</dt><dd><b>{rs(stock.retailValue)}</b></dd></div>
-    <div><dt>Stock value at cost</dt><dd><b>{rs(stock.costValue)}</b>{stock.unitsWithoutCost ? <small>{count(stock.unitsWithoutCost)} pieces have no cost yet</small> : null}</dd></div>
+    <div><dt>Stock value at cost</dt><dd><b>{stock.unitsWithoutCost >= stock.units && stock.units > 0 ? '–' : rs(stock.costValue)}</b>{stock.unitsWithoutCost ? <small>{stock.unitsWithoutCost >= stock.units ? 'No item has a cost yet' : `${count(stock.unitsWithoutCost)} pieces have no cost yet`}</small> : null}</dd></div>
     <div><dt>Cancelled website orders</dt><dd><b>{data.summary.cancelled.count}</b>{data.summary.cancelled.count ? ` · ${rs(data.summary.cancelled.value)}` : ''}</dd></div>
     <div><dt>Refunds paid back</dt><dd><b>{rs(data.summary.refunds.amount)}</b>{data.summary.refunds.count ? ` · ${data.summary.refunds.count}` : ''}</dd></div>
     {purchases.units === 0 && <p className="report-muted">No factory deliveries were recorded in this period. Record them in Purchasing to track buying and cost.</p>}
