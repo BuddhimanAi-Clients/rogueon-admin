@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
-import { AlertTriangle, ArrowDownRight, ArrowRight, ArrowUpRight, CalendarRange, Download, Info, Minus, PackageX, TrendingDown, Truck, Wallet } from 'lucide-react'
+import { AlertTriangle, ArrowDownRight, ArrowRight, ArrowUpRight, Download, Info, Minus, PackageX, TrendingDown, Truck, Wallet } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
+import { BarList } from '../components/BarList'
+import { PeriodPicker } from '../components/PeriodPicker'
 import { apiRequest } from '../lib/api'
-import { PRESETS, change, count, daysBetween, downloadReport, formatDay, formatMonth, matchPreset, percent, periodLabel, presetRange, rs, rsShort, shopToday, type AttentionItem, type Point, type ReportOverview } from '../lib/reports'
-
-const MAX_DAYS = 1100
+import { barPath, niceScale } from '../lib/chart'
+import { MAX_PERIOD_DAYS, change, count, daysBetween, downloadReport, formatDay, formatMonth, percent, periodLabel, presetRange, rs, rsShort, shopToday, type AttentionItem, type Point, type ReportOverview } from '../lib/reports'
 
 export function ReportsPage() {
   const [params, setParams] = useSearchParams()
@@ -14,9 +15,7 @@ export function ReportsPage() {
   const fallback = presetRange('30d', today)!
   const from = params.get('from') ?? fallback.from
   const to = params.get('to') ?? fallback.to
-  const preset = matchPreset(from, to)
-  const [customOpen, setCustomOpen] = useState(false)
-  const valid = /^\d{4}-\d{2}-\d{2}$/.test(from) && /^\d{4}-\d{2}-\d{2}$/.test(to) && from <= to && daysBetween(from, to) <= MAX_DAYS
+  const valid = /^\d{4}-\d{2}-\d{2}$/.test(from) && /^\d{4}-\d{2}-\d{2}$/.test(to) && from <= to && daysBetween(from, to) <= MAX_PERIOD_DAYS
   const report = useQuery({
     queryKey: ['admin-report', from, to],
     queryFn: async () => (await apiRequest<{ data: ReportOverview }>(`/api/v1/admin/reports?from=${from}&to=${to}`)).data,
@@ -24,9 +23,7 @@ export function ReportsPage() {
     placeholderData: keepPreviousData,
   })
   const download = useMutation({ mutationFn: () => downloadReport(from, to), onSuccess: () => toast.success('Excel report downloaded'), onError: (error) => toast.error(error instanceof Error ? error.message : 'Could not make the Excel file') })
-  const setRange = (range: { from: string; to: string }) => { setParams({ from: range.from, to: range.to }, { replace: true }); setCustomOpen(false) }
-  const chips = useRef<HTMLDivElement>(null)
-  useEffect(() => { const node = chips.current; const on = node?.querySelector<HTMLElement>('.on'); if (node && on) node.scrollLeft = on.offsetLeft - node.offsetLeft - (node.clientWidth - on.offsetWidth) / 2 }, [preset, customOpen])
+  const setRange = (range: { from: string; to: string }) => { setParams({ from: range.from, to: range.to }, { replace: true }) }
   const data = report.data
   const stale = report.isFetching && report.isPlaceholderData
 
@@ -35,14 +32,7 @@ export function ReportsPage() {
       <div className="admin-head-actions"><button type="button" className="admin-primary" disabled={!valid || download.isPending} onClick={() => download.mutate()}><Download />{download.isPending ? 'Making the file…' : 'Download Excel'}</button></div>
     </header>
 
-    <section className="report-periods" aria-label="Period">
-      <div className="report-chips" role="group" aria-label="Quick periods" ref={chips}>
-        {PRESETS.map((item) => <button type="button" key={item.id} className={preset === item.id && !customOpen ? 'on' : undefined} aria-pressed={preset === item.id && !customOpen} onClick={() => setRange(presetRange(item.id, today)!)}>{item.label}</button>)}
-        <button type="button" className={!preset || customOpen ? 'on' : undefined} aria-pressed={!preset || customOpen} aria-expanded={customOpen} onClick={() => setCustomOpen((open) => !open)}><CalendarRange />Custom</button>
-      </div>
-      {(customOpen || !preset) && <CustomRange from={from} to={to} today={today} onApply={setRange} />}
-      <p className="report-period-line">{valid ? <><b>{periodLabel(from, to)}</b><span>{daysBetween(from, to)} day{daysBetween(from, to) === 1 ? '' : 's'}{data ? <> · compared with {periodLabel(data.previousPeriod.from, data.previousPeriod.to)}</> : null}</span></> : <b className="report-error">Pick a start date on or before the end date, up to {MAX_DAYS} days.</b>}</p>
-    </section>
+    <PeriodPicker from={from} to={to} today={today} valid={valid} onChange={setRange} note={data && `compared with ${periodLabel(data.previousPeriod.from, data.previousPeriod.to)}`} />
 
     {!valid ? null : report.isPending ? <div className="admin-loading">Working out the numbers…</div> : report.isError || !data ? <div className="admin-empty"><AlertTriangle /><h2>COULD NOT LOAD</h2><p>{report.error instanceof Error ? report.error.message : 'Try again.'}</p><button type="button" className="admin-secondary" onClick={() => report.refetch()}>Try again</button></div> : <div className={`report-body${stale ? ' stale' : ''}`} aria-busy={stale}>
       {data.summary.transactions === 0 && <div className="report-empty-note"><Info /><p><strong>No sales in this period.</strong> Stock, buying and the lists below still show. Try a longer period.</p></div>}
@@ -69,18 +59,6 @@ export function ReportsPage() {
       <section className="report-card report-more"><Info /><p>The Excel file also has every sale line, every website order and POS ticket, factory deliveries, supplier payments, PR giveaways, the stock log, cancellations and refunds, sales by hour, and stock with reorder advice for every colour and size.</p><button type="button" className="admin-secondary" disabled={download.isPending} onClick={() => download.mutate()}><Download />Download Excel</button></section>
     </div>}
   </main>
-}
-
-function CustomRange({ from, to, today, onApply }: { from: string; to: string; today: string; onApply: (range: { from: string; to: string }) => void }) {
-  const [start, setStart] = useState(from)
-  const [end, setEnd] = useState(to)
-  const problem = !start || !end ? 'Choose both dates.' : start > end ? 'The start date is after the end date.' : daysBetween(start, end) > MAX_DAYS ? `Choose at most ${MAX_DAYS} days.` : null
-  return <form className="report-custom" onSubmit={(event) => { event.preventDefault(); if (!problem) onApply({ from: start, to: end }) }}>
-    <label><span>From</span><input type="date" value={start} max={today} onChange={(event) => setStart(event.target.value)} required /></label>
-    <label><span>To</span><input type="date" value={end} min={start || undefined} max={today} onChange={(event) => setEnd(event.target.value)} required /></label>
-    <button type="submit" className="admin-primary" disabled={Boolean(problem)}>Show</button>
-    {problem && <small role="alert">{problem}</small>}
-  </form>
 }
 
 function CostNote({ data }: { data: ReportOverview }) {
@@ -174,21 +152,6 @@ function axisLabel(value: number, top: number) {
   return String(Math.round(value))
 }
 
-/** Round axis steps (1, 2 or 5 × 10ⁿ) with four or five gridlines. */
-function niceScale(value: number) {
-  if (value <= 0) return { top: 0, ticks: [0] }
-  const rough = value / 4
-  const power = 10 ** Math.floor(Math.log10(rough))
-  const step = ([1, 2, 5, 10].find((candidate) => candidate * power >= rough) ?? 10) * power
-  const top = Math.ceil(value / step) * step
-  return { top, ticks: Array.from({ length: Math.round(top / step) + 1 }, (_, index) => index * step) }
-}
-function barPath(x: number, top: number, width: number, height: number, radius: number) {
-  if (height <= 0) return ''
-  const r = Math.min(radius, height)
-  return `M${x},${top + height}V${top + r}Q${x},${top} ${x + r},${top}H${x + width - r}Q${x + width},${top} ${x + width},${top + r}V${top + height}Z`
-}
-
 function ChannelSplit({ data }: { data: ReportOverview }) {
   const { webSales, posSales, netSales, webOrders, posTickets } = data.summary
   if (netSales <= 0) return <p className="report-muted">No sales in this period.</p>
@@ -203,12 +166,6 @@ function ChannelSplit({ data }: { data: ReportOverview }) {
   </div>
 }
 
-function BarList({ rows, empty, keepZero = false }: { rows: Array<{ label: string; value: number; text: string; sub?: string }>; empty: string; keepZero?: boolean }) {
-  const shown = keepZero ? rows : rows.filter((row) => row.value > 0)
-  const max = Math.max(...shown.map((row) => row.value), 0)
-  if (!shown.length || (!keepZero && max === 0)) return <p className="report-muted">{empty}</p>
-  return <ul className="bar-list">{shown.map((row) => <li key={row.label}><span className="bar-label">{row.label}{row.sub ? <small>{row.sub}</small> : null}</span><span className="bar-track"><span style={{ width: max ? `${Math.max(row.value > 0 ? 2 : 0, (row.value / max) * 100)}%` : '0%' }} /></span><b>{row.text}</b></li>)}</ul>
-}
 
 const coverText = (days: number | null) => (days === null ? '–' : days < 1 ? 'under a day' : days > 365 ? 'over a year' : `${Math.floor(days)} day${Math.floor(days) === 1 ? '' : 's'}`)
 

@@ -29,6 +29,8 @@ export type ReportOverview = {
   settings: { coverTargetDays: number; runningOutDays: number }
 }
 
+/** Longest period one report covers: three years. */
+export const MAX_PERIOD_DAYS = 1100
 const SHOP_TIMEZONE = 'Asia/Kathmandu'
 const iso = (date: Date) => date.toISOString().slice(0, 10)
 /** Today's date in Nepal, whatever the device's time zone. */
