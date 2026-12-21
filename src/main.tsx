@@ -14,6 +14,6 @@ const queryClient = new QueryClient({ defaultOptions: {
   mutations: { networkMode: 'always' },
   queries: { networkMode: 'offlineFirst', staleTime: 20_000, retry: 1, refetchOnWindowFocus: false } } })
 
-createRoot(document.getElementById('root')!).render(<StrictMode><QueryClientProvider client={queryClient}><BrowserRouter><App/><PwaStatus/><Toaster position="top-right" richColors closeButton/></BrowserRouter></QueryClientProvider></StrictMode>)
+createRoot(document.getElementById('root')!).render(<StrictMode><QueryClientProvider client={queryClient}><BrowserRouter><App/><PwaStatus/><Toaster position="top-right" offset={{top:84}} mobileOffset={{top:"calc(72px + env(safe-area-inset-top))"}} richColors closeButton/></BrowserRouter></QueryClientProvider></StrictMode>)
 
 registerPwa(() => { void queryClient.invalidateQueries() })

@@ -45,6 +45,7 @@ Deployed on Vercel; `vercel.json` rewrites every path to `index.html`.
 | `/` | dashboard: Website vs POS sales, low stock |
 | `/reports` | business reports for any period (today, yesterday, 7 or 30 days, this or last month, this year, 12 months, custom): sales, profit, discounts, payments, best sellers, categories, buying and stock, cashiers, customers, what is running out or not selling, compared with the period before; Download Excel gives the full detail |
 | `/products`, `/products/:id` | products as boxes with variants grouped by colour (sizes show stock), filters by category and status, sort by name, warning when products share a name; detail: variants with price and cost (cost feeds profit in Reports), photos by colour, member-discount switch |
+| `/products/order` | drag live products into the order the Website shows them (all, or within a category); new products start on top, sold-out ones show last |
 | `/products/import` | bulk import from the Excel template plus photo folders (PNG only), with a step-by-step guide |
 | `/offers`, `/offers/new`, `/offers/:id` | sales: percentage, all / category / chosen products, schedule (Nepal time), colours, live preview, pause and end |
 | `/categories` | category tree and category photos |
@@ -70,6 +71,12 @@ src/
 └── types/admin.ts     API response types
 public/templates/rogueon-products-template.xlsx   import template offered for download
 ```
+
+## Order alerts
+
+The bell in the top bar lists Website orders, payment screenshots to check and PR parcels, one row per order. "Turn on
+alerts" makes this device ring even when the app is closed (`src/lib/push.ts`, `pwa/sw.template.js`); it needs the built
+app, not `pnpm dev`. On iPhone and iPad (iOS 16.4 or newer) alerts work only in the app added to the Home Screen.
 
 ## Installable app (PWA) and offline read-only mode
 

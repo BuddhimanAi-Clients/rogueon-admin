@@ -157,3 +157,43 @@ async function put(cacheName, request, response, limit) {
     // Storage full or blocked: the app still works, it just saves less.
   }
 }
+
+const OPEN_CACHE = 'rogueon-open'
+
+/** An order alert from the server. Browsers require every push to show something. */
+self.addEventListener('push', (event) => {
+  let alert = {}
+  try { alert = event.data?.json() ?? {} } catch { /* Shown with the default words below. */ }
+  event.waitUntil((async () => {
+    await self.registration.showNotification(alert.title ?? 'New activity', {
+      body: alert.body ?? 'Open the Admin app to see it.',
+      icon: '/icons/icon-192.png',
+      badge: '/icons/badge-96.png',
+      // One alert per order: a payment screenshot replaces "new order" and rings again.
+      tag: alert.tag ?? 'rogueon',
+      renotify: true,
+      // On a computer it stays until someone deals with it.
+      requireInteraction: alert.tag !== 'test',
+      vibrate: [120, 60, 120],
+      data: { url: alert.url ?? '/orders' },
+    })
+    if (typeof alert.unread === 'number') await self.navigator.setAppBadge?.(alert.unread).catch(() => undefined)
+    for (const client of await self.clients.matchAll({ type: 'window' })) client.postMessage({ type: 'ALERT' })
+  })())
+})
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const url = new URL(event.notification.data?.url ?? '/orders', self.location.origin)
+  if (url.origin !== self.location.origin) return
+  event.waitUntil((async () => {
+    // iPhones can open the app on its start page instead of the address asked
+    // for, so the address is also left where the app looks when it comes up.
+    await (await caches.open(OPEN_CACHE)).put('/__open', new Response(JSON.stringify({ url: url.pathname + url.search, at: Date.now() }))).catch(() => undefined)
+    const open = await self.clients.matchAll({ type: 'window' })
+    const client = open.find((item) => item.focused) ?? open.find((item) => item.visibilityState === 'visible') ?? open[0]
+    if (!client) return self.clients.openWindow(url.href)
+    await client.focus().catch(() => undefined)
+    client.postMessage({ type: 'OPEN', url: url.pathname + url.search })
+  })())
+})
