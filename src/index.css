@@ -893,3 +893,46 @@ i.pos{background:var(--pos)}
 }
 @media(max-width:340px){.report-kpis{grid-template-columns:1fr}}
 @media(max-width:760px){.kpi strong{font-size:22px}.kpi-sub{font-size:10.5px}}
+
+/* PR parcels in Web sales & shipping (components/PrReceiver.tsx) */
+.pr-receiver{border-top:3px solid #b16cff}
+.pr-receiver address{padding:15px 16px;display:grid;gap:5px;font-size:13.5px;font-style:normal;line-height:1.45;overflow-wrap:anywhere}
+.pr-receiver address strong{font-size:15px}
+.pr-receiver address a{width:fit-content;text-decoration:underline}
+.pr-edit{padding:6px 10px;display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;font-size:12px;font-weight:700}
+.pr-edit svg{width:14px;height:14px}
+.pr-why{margin:0;padding:13px 16px;display:flex;gap:10px;border-top:1px solid var(--line);background:#faf5ff;font-size:13px;line-height:1.45}
+.pr-why svg{flex:none;color:#7a3bd0}
+.pr-why small{display:block;margin-top:3px;color:var(--muted);font-size:12px}
+.pr-why a{text-decoration:underline}
+.pr-message{padding:14px 16px;border-top:1px solid var(--line)}
+.pr-message>span{font-size:12.5px;font-weight:700}
+.pr-message>p{margin:8px 0 12px;padding:12px;background:#f3f3ef;font-size:12.5px;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}
+.pr-message>div{display:flex;flex-wrap:wrap;gap:8px}
+.pr-message>div>*{flex:1 1 130px;min-width:0;padding-inline:10px;justify-content:center;white-space:nowrap}
+.pr-edit-form{grid-template-columns:1fr;gap:12px;padding:16px}
+.pr-edit-form>label+.area-select{margin-top:-8px}
+.pr-edit-form textarea{width:100%}
+.pr-edit-actions{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}
+.pr-edit-actions>button{justify-content:center}
+.pr-types{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pr-types button{padding:9px 11px;display:grid;gap:2px;border:1px solid var(--line);background:#fff;font-size:12.5px;text-align:left}
+.pr-types button[aria-checked=true]{border-color:var(--ink);background:var(--ink);color:#fff}
+.ncm-summary{margin:0;padding:12px;display:grid;gap:3px;background:#faf5ff;font-size:12.5px}
+.ncm-summary strong{font-size:14px}
+.area-select-input{position:relative}
+.area-select-input>svg{position:absolute;left:11px;top:50%;width:16px;height:16px;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.area-select-input input{width:100%;padding-left:35px!important}
+.area-select.picked input::placeholder{color:var(--ink);opacity:1}
+.area-select-list{max-height:240px;margin:0;padding:0;overflow-y:auto;overscroll-behavior:contain;list-style:none;border:1px solid var(--ink);border-top:0;background:#fff}
+.area-select-list li{padding:9px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid #ececea;cursor:pointer}
+.area-select-list li:first-child{border-top:0}
+.area-select-list li.active{background:#f4eefc}
+.area-select-list li.empty{color:var(--muted);font-size:12.5px;cursor:default}
+.area-select-list li>span{min-width:0;display:grid;grid-template-columns:auto 1fr;gap:1px 8px;align-items:baseline}
+.area-select-list strong{font-size:13px}
+.area-select-list em{color:var(--muted);font-size:11px;font-style:normal}
+.area-select-list small{grid-column:1/-1;overflow:hidden;color:var(--muted);font-size:11.5px;text-overflow:ellipsis;white-space:nowrap}
+.area-select-list svg{flex:none;width:15px;height:15px}
+.area-select-note{color:var(--red);font-size:12px}
+.area-select-note button{padding:0;border:0;background:none;text-decoration:underline}

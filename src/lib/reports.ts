@@ -10,7 +10,7 @@ export type ReportOverview = {
     netSales: number; units: number; cost: number; grossProfit: number; margin: number | null; webSales: number; posSales: number; webUnits: number; posUnits: number; webOrders: number; posTickets: number
     transactions: number; averageOrder: number; unitsPerTransaction: number; averagePerDay: number; shippingCharged: number; costCoverage: number | null; salesWithoutCost: number
     discounts: { offers: number; member: number; manual: number; total: number }
-    giveaways: { tickets: number; units: number; retailValue: number; cost: number }
+    giveaways: { tickets: number; units: number; retailValue: number; cost: number; deliveryFee?: number }
     purchases: { units: number; rejected: number; value: number; paidToSuppliers: number }
     stock: { units: number; retailValue: number; costValue: number; unitsWithoutCost: number }
     refunds: { count: number; amount: number }

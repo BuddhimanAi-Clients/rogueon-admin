@@ -51,7 +51,7 @@ Deployed on Vercel; `vercel.json` rewrites every path to `index.html`.
 | `/stock` | search all variants by name, category, colour, size or SKU; restock, recount from a shelf count; searchable inventory audit log |
 | `/purchasing` | warehouse purchasing: overview, purchase orders, suppliers, returns to factory, supplier payments |
 | `/purchasing/orders/new`, `/purchasing/orders/:id`, `/purchasing/orders/:id/edit` | raise an order with a colour × size grid; receive deliveries (good and faulty units), return to factory, record payments, close short, void a delivery |
-| `/orders`, `/orders/:id` | Website orders, payment proof check, status, refunds, Nepal Can Move booking |
+| `/orders`, `/orders/:id` | Website orders and PR parcels, payment proof check, status, refunds, Nepal Can Move booking |
 | `/payment-settings` | upload and activate the payment QR; COD advance % |
 | `/pos-sales`, `/pos-sales/:id` | POS sales log, split payments, offline sales needing review |
 | `/customers`, `/customers/:id` | customer directory and membership |
