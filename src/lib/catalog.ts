@@ -43,3 +43,12 @@ export function buildSku(productName: string, colour: string, size: string) {
 export function followSlug(previousName: string, currentSlug: string, nextName: string) {
   return currentSlug === slugify(previousName) ? slugify(nextName) : currentSlug
 }
+
+/** Colours on sale with no photo of their own and no "All colours" photo to show. Same rule as the server. */
+export function coloursWithoutPhoto(product: { media?: Array<{ color?: string | null }>; variants?: Array<{ color: string; archivedAt?: string | null }> }) {
+  const media = product.media ?? []
+  if (!media.length || media.some((image) => !image.color)) return []
+  const key = (value: string) => value.replace(/\s+/g, ' ').trim().toLowerCase()
+  const covered = new Set(media.map((image) => key(image.color ?? '')))
+  return [...new Set((product.variants ?? []).filter((item) => item.color && !item.archivedAt).map((item) => item.color))].filter((color) => !covered.has(key(color)))
+}

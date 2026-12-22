@@ -1,6 +1,7 @@
 import { AlertTriangle, ArrowRight, ImageOff, Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Img } from '../components/Img'
+import { coloursWithoutPhoto } from '../lib/catalog'
 import type { Product, Variant } from '../types/admin'
 
 type ListVariant = Pick<Variant, 'id' | 'color' | 'size' | 'stockQty' | 'price'>
@@ -41,6 +42,7 @@ export function ProductGroup({ product, picked, onToggle, onSameName, search }: 
   const price = priceLabel(variants)
   const archived = product.status === 'archived'
   const href = `/products/${product.id}`
+  const noPhoto = archived ? [] : coloursWithoutPhoto(product)
   const others = product.sameNameCount ?? 0
   const sameKey = (value: string) => value.trim().replace(/\s+/g, ' ').toLowerCase()
   // Already showing the products with this name: say how to fix it instead.
@@ -63,6 +65,7 @@ export function ProductGroup({ product, picked, onToggle, onSameName, search }: 
         <ArrowRight className="pgroup-go" aria-hidden="true"/>
       </Link>
     </div>
+    {noPhoto.length > 0 && <Link to={href} className="pgroup-warn"><ImageOff aria-hidden="true"/><span><b>No photo for {noPhoto.join(', ')}.</b> Open the product to add one</span></Link>}
     {others > 0 && (showingThem
       ? <p className="pgroup-warn"><AlertTriangle aria-hidden="true"/><span className="plain"><b>Same name and category as {others} other product{others === 1 ? '' : 's'}.</b> To fix: keep one, add the other colours to it as variants with their stock, then archive the rest.</span></p>
       : <button type="button" className="pgroup-warn" onClick={() => onSameName(product.name)}>
