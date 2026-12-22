@@ -55,7 +55,8 @@ Deployed on Vercel; `vercel.json` rewrites every path to `index.html`.
 | `/purchasing/orders/new`, `/purchasing/orders/:id`, `/purchasing/orders/:id/edit` | raise an order with a colour × size grid; receive deliveries (good and faulty units), return to factory, record payments, close short, void a delivery |
 | `/orders`, `/orders/:id` | Website orders and PR parcels, payment proof check, status, refunds, Nepal Can Move booking |
 | `/payment-settings` | upload and activate the payment QR; COD advance % |
-| `/pos-sales`, `/pos-sales/:id` | POS sales log, split payments, offline sales needing review |
+| `/pos-sales`, `/pos-sales/:id` | POS sales log, split payments, offline sales needing review, adding a customer to a sale made without one |
+| `/add-past-sale` | record a forgotten in-store sale on the day it happened |
 | `/customers`, `/customers/:id` | customer directory and membership |
 | `/birthdays` | today's and upcoming birthdays (AD and BS) |
 | `/membership-tiers` | tiers and their history |

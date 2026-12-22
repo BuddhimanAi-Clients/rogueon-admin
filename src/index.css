@@ -1135,3 +1135,35 @@ i.pos{background:var(--pos)}
 .admin-sidebar nav a{flex:none}
 @media(min-width:761px){.menu-mini .admin-sidebar nav{scrollbar-width:none}}
 @media(max-width:760px){.admin-sidebar{height:100dvh}}
+
+/* Customer details on a POS sale: find, register or note. */
+.segmented{display:flex;border:1px solid var(--ink)}
+.segmented button{flex:1;min-height:42px;padding:0 12px;border:0;background:#fff;font-size:12px;font-weight:800;letter-spacing:.4px;text-transform:uppercase}
+.segmented button[aria-selected=true]{background:var(--ink);color:#fff}
+.customer-search{display:grid;gap:8px}
+.customer-search>label{position:relative;display:block}
+.customer-search>label svg{position:absolute;left:13px;top:50%;width:17px;height:17px;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.customer-search input{width:100%;height:46px;padding:0 12px 0 40px!important;border:1px solid var(--line);background:#fff;font-size:14px}
+.customer-search p{margin:0;color:var(--red);font-size:12.5px}
+.customer-search>button{min-height:46px;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);background:#fff;text-align:left;font-size:13px}
+.customer-search>button:hover{border-color:var(--ink)}
+.customer-search>button.none{border-style:dashed}
+.customer-search>button strong{display:flex;align-items:center;gap:7px}
+.customer-search>button strong svg{width:15px;height:15px}
+.customer-search>button span{color:var(--muted);font-size:12.5px}
+.customer-picked{padding:12px;display:flex;align-items:center;gap:11px;border:1px solid var(--ink);background:#f4f4f0}
+.customer-picked svg{flex:none;width:18px;height:18px;color:#23753a}
+.customer-picked>span{min-width:0;flex:1;display:grid;gap:2px}
+.customer-picked small{color:var(--muted);font-size:12.5px}
+.customer-picked button{min-height:36px;padding:0 11px;border:1px solid var(--ink);background:#fff;font-size:12px;font-weight:700}
+.admin-form.new-customer{padding:0}
+.new-customer>.admin-primary{grid-column:1/-1;min-height:46px;justify-content:center}
+.admin-modal.add-customer{width:min(520px,100%)}
+.add-customer-body{padding:18px;display:grid;gap:14px}
+.add-customer-body>.admin-primary{min-height:46px;justify-content:center}
+.add-customer-body .admin-primary:disabled{opacity:.5}
+.add-customer-body>small{color:var(--muted);font-size:12.5px;line-height:1.5}
+.add-customer-body input[aria-invalid=true]{border-color:var(--red)}
+.add-customer-button{margin-top:10px;justify-content:center}
+.pos-kind.unknown{background:#fff3d6;color:#8a5a00!important}
+@media(max-width:760px){.customer-search input,.new-customer input{font-size:16px}}
