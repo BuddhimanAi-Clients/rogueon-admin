@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, ClipboardList, Search, ShieldCheck } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { apiRequest } from '../lib/api'
+import { LIVE } from '../lib/live'
 import type { AdminOrder, Paginated } from '../types/admin'
 import { Select } from '../components/Select'
 
@@ -19,7 +20,7 @@ export function OrdersPage() {
   const [search, setSearch] = useState(params.get('search') ?? '')
   const pending = params.get('pending') === 'true'
   const query = new URLSearchParams({ page: '1', limit: '30', ...Object.fromEntries([...params].filter(([key]) => key !== 'pending')) })
-  const orders = useQuery({ queryKey: ['admin-orders', params.toString()], queryFn: () => apiRequest<Paginated<AdminOrder>>(`/api/v1/admin/orders${pending ? '/pending-payments' : ''}?${query}`) })
+  const orders = useQuery({ queryKey: ['admin-orders', params.toString()], queryFn: () => apiRequest<Paginated<AdminOrder>>(`/api/v1/admin/orders${pending ? '/pending-payments' : ''}?${query}`), ...LIVE })
 
   function submit(event: React.FormEvent) {
     event.preventDefault()

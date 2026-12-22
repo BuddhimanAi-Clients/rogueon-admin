@@ -85,9 +85,12 @@ The built app installs as its own app (Chrome/Edge "Install", iOS/Android "Add t
 `pwa.vite.ts` writes `dist/sw.js` on `pnpm build` from `pwa/sw.template.js`; there is no service worker in `pnpm dev`.
 
 - The app (scripts, styles, everything in `public/` up to 1 MB) is saved on install, so it opens with no connection.
+- Sales numbers and sales/order lists refresh every 10 seconds and whenever the app is opened (`src/lib/live.ts`).
 - API reads are network-first and saved; offline, the saved copy is shown with a banner
   ("Offline · read-only", with how old it is, or that the screen was never opened on this device).
-- Offline the app is read-only: `apiRequest` refuses POST/PATCH/PUT/DELETE while the device is offline,
+- Offline means the backend's `/api/v1/health` failed twice in a row (`src/lib/pwa.ts`, same as the POS).
+  `navigator.onLine` and slow answers only trigger that check; while offline it asks again every 10 seconds.
+- Offline the app is read-only: `apiRequest` refuses POST/PATCH/PUT/DELETE while the server cannot be reached,
   and React Query mutations fail at once instead of replaying later. Nothing is queued.
 - Product photos are saved as they are viewed (up to 300).
 - Signing in or out wipes the saved API data (shared devices).
