@@ -4,7 +4,7 @@ import { BadgePercent, Copy, Pause, Pencil, Play, Plus, Square, Trash2 } from 'l
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { apiRequest } from '../lib/api'
-import { OFFERS_KEY, listOffers, nepalTime, offerReach } from '../lib/offers'
+import { OFFERS_KEY, listOffers, nepalTime, offerRange, offerReach } from '../lib/offers'
 import type { Offer } from '../lib/offers'
 
 const GROUPS: Array<{ title: string; statuses: Offer['status'][] }> = [
@@ -50,12 +50,14 @@ export function OffersPage() {
           return list.length > 0 && (
             <section className="offer-group" key={group.title}>
               <h2>{group.title}</h2>
-              {list.map((offer) => (
+              {list.map((offer) => {
+                const { min, max } = offerRange(offer)
+                return (
                 <article className={`offer-row ${offer.status}`} key={offer.id}>
-                  <Link className="offer-row__figure" data-offer-theme={offer.theme} to={`/offers/${offer.id}`} aria-label={`Edit ${offer.name}`}>{offer.percent}<small>%</small></Link>
+                  <Link className="offer-row__figure" data-offer-theme={offer.theme} to={`/offers/${offer.id}`} aria-label={`Edit ${offer.name}`}>{min < max && <em>Up to</em>}<span>{max}<small>%</small></span></Link>
                   <div className="offer-row__main">
                     <h3><Link to={`/offers/${offer.id}`}>{offer.name}</Link><em className={`admin-status ${STATUS_STYLE[offer.status]}`}>{offer.status}</em></h3>
-                    <p>{offerReach(offer)}</p>
+                    <p>{offerReach(offer)}{min < max && `, ${min}% to ${max}% off`}</p>
                     <small>{nepalTime(offer.startsAt)} to {offer.endsAt ? nepalTime(offer.endsAt) : 'no end date'} · {offer.appliesInStore ? 'Website and store' : 'Website only'}</small>
                   </div>
                   <div className="offer-row__actions">
@@ -68,7 +70,8 @@ export function OffersPage() {
                       : <button className="admin-danger" disabled={act.isPending} onBlur={() => setConfirming('')} onClick={() => confirmed(offer, 'delete')}><Trash2 />{confirming === `${offer.id}delete` ? 'Click to delete' : 'Delete'}</button>}
                   </div>
                 </article>
-              ))}
+                )
+              })}
             </section>
           )
         })}
