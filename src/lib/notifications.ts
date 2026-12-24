@@ -5,9 +5,9 @@ import { toast } from 'sonner'
 import { apiRequest } from './api'
 import { checkPush, usePushState } from './push'
 
-export type NotificationState = 'waiting_payment' | 'check_payment' | 'to_pack' | 'done' | 'cancelled'
+export type NotificationState = 'waiting_payment' | 'check_payment' | 'to_pack' | 'to_book' | 'done' | 'cancelled'
 export type AdminNotification = {
-  id: string; kind: 'order_placed' | 'payment_submitted' | 'pr_parcel'; title: string; body: string; createdAt: string
+  id: string; kind: 'order_placed' | 'payment_submitted' | 'pr_parcel' | 'parcel_delivered' | 'parcel_returned' | 'booking_cancelled'; title: string; body: string; createdAt: string
   orderId: string; orderNumber: string; state: NotificationState; read: boolean
 }
 /** The order an alert was tapped for, if the app has not gone there yet. */
@@ -72,6 +72,7 @@ export function useNotifications() {
     newest.current = latest?.createdAt ?? ''
     if (before === null || !latest || latest.createdAt <= before) return
     void client.invalidateQueries({ queryKey: ['admin-orders'] })
+    void client.invalidateQueries({ queryKey: ['courier-cash'] })
     void client.invalidateQueries({ queryKey: ['admin-order', latest.orderId] })
     if (push !== 'on' && !latest.read) toast.info(latest.title, { description: latest.body, duration: 12_000, action: { label: 'Open', onClick: () => navigate(`/orders/${latest.orderId}`) } })
   }, [feed.data, latest, client, navigate, push])

@@ -42,7 +42,7 @@ Deployed on Vercel; `vercel.json` rewrites every path to `index.html`.
 | Path | Page |
 |---|---|
 | `/login` | sign in |
-| `/` | dashboard: Website vs POS sales, low stock |
+| `/` | dashboard: Website vs POS sales (cash on delivery orders in full, with what is received and what is still to collect), cash with the courier, low stock |
 | `/reports` | business reports for any period (today, yesterday, 7 or 30 days, this or last month, this year, 12 months, custom): sales, profit, discounts, payments, best sellers, categories, buying and stock, cashiers, customers, what is running out or not selling, compared with the period before; Download Excel gives the full detail |
 | `/ad-visits` | website visits per day and how many came from Meta ads, how far ad visitors got (viewed, bag, checkout, ordered), products they viewed, their orders |
 | `/products`, `/products/:id` | products as boxes with variants grouped by colour (sizes show stock), filters by category and status, sort by name, warning when products share a name; detail: variants with price and cost (cost feeds profit in Reports), photos by colour, member-discount switch |
@@ -55,6 +55,7 @@ Deployed on Vercel; `vercel.json` rewrites every path to `index.html`.
 | `/purchasing/orders/new`, `/purchasing/orders/:id`, `/purchasing/orders/:id/edit` | raise an order with a colour × size grid; receive deliveries (good and faulty units), return to factory, record payments, close short, void a delivery |
 | `/orders/new` | new social order: an order agreed on Instagram, Facebook, WhatsApp, TikTok or by phone |
 | `/orders`, `/orders/:id` | Website and social orders and PR parcels, payment proof check, status, refunds, Nepal Can Move booking |
+| `/courier-cash` | cash on delivery money Nepal Can Move has collected; tick it off when it reaches the bank |
 | `/payment-settings` | upload and activate the payment QR; COD advance % |
 | `/pos-sales`, `/pos-sales/:id` | POS sales log, split payments, offline sales needing review, adding a customer to a sale made without one |
 | `/add-past-sale` | record a forgotten in-store sale on the day it happened |
@@ -77,7 +78,7 @@ public/templates/rogueon-products-template.xlsx   import template offered for do
 
 ## Order alerts
 
-The bell in the top bar lists Website orders, payment screenshots to check and PR parcels, one row per order. "Turn on
+The bell in the top bar lists Website orders, payment screenshots to check, PR parcels, and what the courier did (delivered, came back, booking cancelled), one row per order. "Turn on
 alerts" makes this device ring even when the app is closed (`src/lib/push.ts`, `pwa/sw.template.js`); it needs the built
 app, not `pnpm dev`. On iPhone and iPad (iOS 16.4 or newer) alerts work only in the app added to the Home Screen.
 

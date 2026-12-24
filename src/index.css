@@ -695,7 +695,7 @@
 .pick-cell:focus-visible{outline:2px solid var(--blue);outline-offset:-4px}
 
 /* Overview: stock worth, PR giveaways and discounts */
-.insight-strip{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:12px;margin:-8px 0 20px}
+.insight-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:-8px 0 20px}
 .insight-strip article{background:#fff;border:1px solid var(--line);padding:16px 18px;display:flex;flex-direction:column;gap:4px;min-width:0}
 .insight-strip article>div{display:flex;align-items:center;gap:8px;text-transform:uppercase;font-size:11px;color:var(--muted)}
 .insight-strip article>div svg{width:16px;height:16px}
@@ -706,6 +706,7 @@
 .insight-strip a{margin-top:auto;padding-top:8px;display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--ink)}
 .insight-strip a svg{width:13px;height:13px}
 .insight-strip .insight-worth{border-left:4px solid var(--ink)}
+@media(max-width:1280px){.insight-strip{grid-template-columns:1fr 1fr}}
 @media(max-width:900px){.insight-strip{grid-template-columns:1fr;margin-top:-4px}}
 .pos-kind{display:block;width:fit-content;margin-top:4px;padding:2px 6px;background:#eef0ff;color:#3a43b8!important;font-weight:700}
 .pos-kind.pr{background:#f4ecff;color:#6b2fb3!important}
@@ -1058,6 +1059,8 @@ i.pos{background:var(--pos)}
 .notif-icon{flex:none;width:36px;height:36px;display:grid;place-items:center;background:#e6ecff;color:var(--blue)}
 .notif-row.payment_submitted .notif-icon{background:#fff0d6;color:#a86400}
 .notif-row.pr_parcel .notif-icon{background:#f1e6ff;color:#7a35c9}
+.notif-row.parcel_delivered .notif-icon{background:#e0f3e4;color:#256b35}
+.notif-row:is(.parcel_returned,.booking_cancelled) .notif-icon{background:#ffe5e5;color:#b42323}
 .notif-text{flex:1;min-width:0;display:grid;gap:3px}
 .notif-text strong{font-size:14px;font-weight:600}
 .notif-row.unread strong{font-weight:800}
@@ -1065,7 +1068,7 @@ i.pos{background:var(--pos)}
 .notif-text small{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:3px;color:var(--muted);font-size:12px}
 .notif-text em{padding:2px 7px;background:#ecece7;color:#55565a;font-size:11px;font-style:normal;font-weight:700}
 .notif-text em.check_payment{background:#fff0d6;color:#8a5200}
-.notif-text em.to_pack{background:#e0e8ff;color:#2446c4}
+.notif-text em:is(.to_pack,.to_book){background:#e0e8ff;color:#2446c4}
 .notif-text em.done{background:#e0f3e4;color:#256b35}
 .notif-empty{padding:52px 24px;display:grid;justify-items:center;gap:6px;text-align:center;color:var(--muted);font-size:13px}
 .notif-empty svg{width:28px;height:28px;margin-bottom:6px}
@@ -1169,6 +1172,8 @@ i.pos{background:var(--pos)}
 .admin-topbar .notif-icon{display:grid;color:var(--blue)}
 .admin-topbar .payment_submitted .notif-icon{color:#a86400}
 .admin-topbar .pr_parcel .notif-icon{color:#7a35c9}
+.admin-topbar .parcel_delivered .notif-icon{color:#256b35}
+.admin-topbar :is(.parcel_returned,.booking_cancelled) .notif-icon{color:#b42323}
 .admin-topbar .notif-text{display:grid}
 .admin-topbar .notif-text small{margin-top:3px}
 .push-steps svg{flex:none}

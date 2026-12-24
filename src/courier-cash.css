@@ -1,0 +1,25 @@
+.cash-totals{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
+.cash-totals article{min-width:0;padding:16px 18px;display:grid;gap:4px;border:1px solid var(--line);background:#fff}
+.cash-totals article:first-child{border-left:4px solid var(--ink)}
+.cash-totals span,.cash-totals small{color:var(--muted);font-size:12px;line-height:1.45}
+.cash-totals strong{font:800 clamp(24px,2.6vw,34px) 'Barlow Condensed',sans-serif}
+.cash-all{padding:12px 16px;display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--line);background:#eeeeea;font-size:13px;font-weight:700;cursor:pointer}
+.cash-list input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--ink);cursor:pointer}
+.cash-list article{padding:12px 16px;display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--line)}
+.cash-list article:last-of-type{border-bottom:0}
+.cash-list article>label{flex:1;min-width:0;display:grid;gap:3px;overflow-wrap:anywhere}
+.cash-list label[for]{cursor:pointer}
+.cash-list article strong{font-size:14px}
+.cash-list article small{color:var(--muted);font-size:12px}
+.cash-list article .cash-in{color:#256b35}
+.cash-list article>div{display:grid;gap:3px;justify-items:end;white-space:nowrap}
+.cash-link{flex:none;width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--line);background:#fff}
+.cash-link:hover{border-color:var(--ink)}
+.cash-link svg{width:16px;height:16px}
+.cash-note{margin:0;padding:12px 16px;color:var(--muted);font-size:12px}
+.cash-bar{position:sticky;bottom:16px;z-index:5;margin-top:16px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:16px;border:1px solid var(--ink);background:#fff;box-shadow:0 10px 30px #0002}
+.cash-bar span{min-width:0;display:grid;gap:2px}
+.cash-bar strong{font-size:18px}
+.cash-bar small{color:var(--muted);font-size:12px;line-height:1.4}
+.cash-bar button{flex:none}
+@media(max-width:560px){.cash-totals article{padding:14px}.cash-list article{gap:10px;padding:12px}.cash-bar{bottom:max(10px,env(safe-area-inset-bottom));display:grid;gap:10px}.cash-bar button{justify-content:center}}

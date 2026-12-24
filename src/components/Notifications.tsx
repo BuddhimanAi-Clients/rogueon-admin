@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { Bell, BellOff, BellRing, CheckCheck, Gift, Share, ShoppingBag, ShieldAlert, SquarePlus, X } from 'lucide-react'
+import { Bell, BellOff, BellRing, CheckCheck, Gift, PackageCheck, PackageX, Share, ShoppingBag, ShieldAlert, SquarePlus, Undo2, X } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import { toast } from 'sonner'
 import type { AdminNotification, NotificationState } from '../lib/notifications'
 import { testPush, turnOffPush, turnOnPush, usePushState } from '../lib/push'
 
-const icons = { order_placed: ShoppingBag, payment_submitted: ShieldAlert, pr_parcel: Gift }
-const states: Record<NotificationState, string> = { waiting_payment: 'Waiting for payment', check_payment: 'Check payment', to_pack: 'To pack', done: 'Done', cancelled: 'Cancelled' }
+const icons = { order_placed: ShoppingBag, payment_submitted: ShieldAlert, pr_parcel: Gift, parcel_delivered: PackageCheck, parcel_returned: Undo2, booking_cancelled: PackageX }
+const states: Record<NotificationState, string> = { waiting_payment: 'Waiting for payment', check_payment: 'Check payment', to_pack: 'To pack', to_book: 'Book again', done: 'Done', cancelled: 'Cancelled' }
 
 function when(iso: string) {
   const date = new Date(iso)
@@ -63,12 +63,13 @@ export function NotificationBell({ items, unread, markRead }: { items: AdminNoti
       <header><h2>Notifications</h2>{unread > 0 && <button type="button" onClick={() => markRead()}><CheckCheck />Mark all read</button>}<button type="button" className="notif-close" aria-label="Close" onClick={() => setOpen(false)}><X /></button></header>
       <div className="notif-list">
         {groups.length ? groups.map((group) => <div key={group.name}><h3>{group.name}</h3>{group.rows.map((item) => {
-          const Icon = icons[item.kind]
+          // A newer server may send a kind this version does not know.
+          const Icon = icons[item.kind] ?? Bell
           return <Link to={`/orders/${item.orderId}`} key={item.id} className={`notif-row ${item.kind}${item.read ? '' : ' unread'}`} onClick={() => setOpen(false)}>
             <span className="notif-icon"><Icon /></span>
             <span className="notif-text"><strong>{item.title}</strong><span>{item.body}</span><small><em className={item.state}>{states[item.state]}</em><time dateTime={item.createdAt}>{when(item.createdAt)}</time></small></span>
           </Link>
-        })}</div>) : <div className="notif-empty"><Bell /><strong>All quiet</strong><span>New orders and payments to check will show up here.</span></div>}
+        })}</div>) : <div className="notif-empty"><Bell /><strong>All quiet</strong><span>New orders, payments to check and deliveries will show up here.</span></div>}
       </div>
       <PushSwitch />
     </section>}

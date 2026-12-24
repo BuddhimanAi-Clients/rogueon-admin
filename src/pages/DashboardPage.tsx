@@ -1,9 +1,9 @@
 import { Img } from '../components/Img'
 import { useState } from 'react'
-import { ArrowRight, Boxes, CircleDollarSign, ClipboardList, Gift, Percent, ScanLine, Trophy, Warehouse } from 'lucide-react'
+import { ArrowRight, Boxes, CircleDollarSign, ClipboardList, Gift, HandCoins, Percent, ScanLine, Trophy, Warehouse } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useLive } from '../lib/live'
-import type { DashboardSales, LowStockVariant, StockValue } from '../types/admin'
+import type { CourierCashSummary, DashboardSales, LowStockVariant, StockValue } from '../types/admin'
 
 const money=new Intl.NumberFormat('en-NP',{style:'currency',currency:'NPR',maximumFractionDigits:0})
 /** How people in Nepal say a big amount: 10 lakh, 1.2 crore. */
@@ -24,13 +24,16 @@ export function DashboardPage(){
   const rs=(value?:number)=>value===undefined?'—':money.format(value)
   const count=(value:number|undefined,label:string)=>value===undefined?sales.isError?'Could not load. Trying again…':'Loading…':`${value} ${label}`
   const worth=useLive<StockValue>(['stock-value'],'/api/v1/admin/dashboards/stock-value')
+  // An older server has no such route; the card then stays hidden.
+  const cash=useLive<CourierCashSummary>(['courier-cash','summary'],'/api/v1/admin/courier-cash/summary').data
   const pr=sales.data?.prGiveaways; const discounts=sales.data?.discounts
   const stock=useLive<{threshold:number;count:number;data:LowStockVariant[]}>(['low-stock',10],'/api/v1/admin/dashboards/low-stock?threshold=10')
   return <main className="admin-page dashboard-page">
     <header className="admin-page-head"><div><p>UNIVERSAL SALES</p><h1>SALES OVERVIEW</h1><span>Overall, website, and POS performance in one place.</span></div><div className="dashboard-filters"><div className="range-switch">{['today','week','month','year'].map(item=><button className={!from&&range===item?'active':''} onClick={()=>{setRange(item);setFrom('');setTo('')}} key={item}>{item}</button>)}</div><div><input aria-label="From date" type="date" value={from} onChange={e=>setFrom(e.target.value)}/><input aria-label="To date" type="date" value={to} onChange={e=>setTo(e.target.value)}/></div></div></header>
-    <section className="metric-grid"><article className="metric-primary"><div><CircleDollarSign/><span>Total sales</span></div><strong>{rs(sales.data?.totalSales)}</strong><small>{sales.data?.range??(from&&to?`${from} to ${to}`:range)}{sales.isPlaceholderData?' · updating…':''}</small></article><article><div><ClipboardList/><span>Website</span></div><strong>{rs(sales.data?.webSales)}</strong><small>{count(sales.data?.orderCount,'paid orders')}</small></article><article><div><ScanLine/><span>POS</span></div><strong>{rs(sales.data?.posSales)}</strong><small>{count(sales.data?.saleCount,'counter sales')}</small></article><article><div><Trophy/><span>Units sold</span></div><strong>{sales.data?.unitsSold??'—'}</strong><small>Paid product units</small></article></section>
+    <section className="metric-grid"><article className="metric-primary"><div><CircleDollarSign/><span>Total sales</span></div><strong>{rs(sales.data?.totalSales)}</strong><small>{sales.data?.range??(from&&to?`${from} to ${to}`:range)}{sales.isPlaceholderData?' · updating…':''}</small></article><article><div><ClipboardList/><span>Website</span></div><strong>{rs(sales.data?.webSales)}</strong><small>{count(sales.data?.orderCount,'paid orders')}</small>{Boolean(sales.data?.webToCollect)&&<small>{rs(sales.data?.webReceived)} received · {rs(sales.data?.webToCollect)} to collect</small>}</article><article><div><ScanLine/><span>POS</span></div><strong>{rs(sales.data?.posSales)}</strong><small>{count(sales.data?.saleCount,'counter sales')}</small></article><article><div><Trophy/><span>Units sold</span></div><strong>{sales.data?.unitsSold??'—'}</strong><small>Paid product units</small></article></section>
     <section className="insight-strip" aria-label="Stock and giveaways">
       <article className="insight-worth"><div><Warehouse/><span>Stock worth · now</span></div><strong>{worth.data?money.format(worth.data.value):'—'}</strong>{worth.data&&<small>{spoken(worth.data.value)?<b>≈ {spoken(worth.data.value)} rupees</b>:null}{plural(worth.data.units,'unit')} on hand at selling price</small>}{worth.data&&worth.data.draft.value>0&&<em>Live {money.format(worth.data.live.value)} · Draft {money.format(worth.data.draft.value)}</em>}</article>
+      {cash&&<article><div><HandCoins/><span>Cash with courier · now</span></div><strong>{money.format(cash.due.amount)}</strong><small>{cash.due.orders?`${plural(cash.due.orders,'delivered order')} waiting to be paid out`:'Nothing waiting to be paid out'}{cash.onTheWay.orders?` · ${money.format(cash.onTheWay.amount)} not delivered yet`:''}</small><Link to="/courier-cash">{cash.due.orders?'Tick off what you received':'See courier cash'} <ArrowRight/></Link></article>}
       <article><div><Gift/><span>PR giveaways</span></div><strong>{pr?plural(pr.units,'unit'):'—'}</strong>{pr&&<small>{pr.units?`${money.format(pr.value)} of stock · ${plural(pr.sales,'giveaway')} · sold at Rs. 0${pr.parcels?` · ${plural(pr.parcels,'parcel')} by courier, ${money.format(pr.deliveryFee??0)} fees`:''}`:'No stock given away in this period'}</small>}{pr&&pr.units>0&&<Link to="/pos-sales?kind=pr">See who got them <ArrowRight/></Link>}</article>
       <article><div><Percent/><span>Discounts given</span></div><strong>{discounts?money.format(discounts.manual+discounts.member):'—'}</strong>{discounts&&<small>Manual {money.format(discounts.manual)} ({plural(discounts.manualSales,'sale')}) · Member {money.format(discounts.member)}</small>}{discounts&&discounts.manualSales>0&&<Link to="/pos-sales?kind=discount">Review discounts <ArrowRight/></Link>}</article>
     </section>
