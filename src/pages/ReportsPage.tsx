@@ -42,10 +42,11 @@ export function ReportsPage() {
         <article className="report-card wide"><header><h2>Sales over time</h2><span>{data.series.unit === 'day' ? 'Per day' : 'Per month'} · net sales</span></header><SalesChart points={data.series.points} unit={data.series.unit} /></article>
       </section>
       <section className="report-grid three">
-        <article className="report-card"><header><h2>Website or shop</h2><span>Share of net sales</span></header><ChannelSplit data={data} /></article>
+        <article className="report-card"><header><h2>Online or shop</h2><span>Share of net sales</span></header><ChannelSplit data={data} /></article>
         <article className="report-card"><header><h2>How customers paid</h2><span>Money in</span></header><BarList rows={data.payments.filter((row) => row.amount > 0).map((row) => ({ label: row.label, value: row.amount, text: rs(row.amount) }))} empty="No payments in this period." /></article>
         <article className="report-card"><header><h2>Busiest days</h2><span>Net sales by weekday</span></header><BarList rows={data.weekdays.map((row) => ({ label: row.day, value: row.netSales, text: row.netSales ? rsShort(row.netSales) : '–', sub: row.transactions ? `${row.transactions} sale${row.transactions === 1 ? '' : 's'}` : undefined }))} empty="" keepZero /></article>
       </section>
+      <section className="report-card"><header><h2>Where online orders came from</h2><span>Website, chats and phone · net sales</span></header><BarList rows={(data.orderSources ?? []).map((row) => ({ label: row.source, value: row.netSales, text: rs(row.netSales), sub: `${row.orders} order${row.orders === 1 ? '' : 's'}` }))} empty="No online orders in this period." /></section>
       <Attention data={data} />
       <section className="report-card"><header><h2>Best-selling products</h2><span>{data.products.length ? `By net sales · top ${data.products.length}` : 'By net sales'}</span></header><ProductsTable rows={data.products} /></section>
       <section className="report-grid two">
@@ -56,7 +57,7 @@ export function ReportsPage() {
         <article className="report-card"><header><h2>Cashiers</h2><span>POS sales by staff</span></header><StaffTable data={data} /></article>
         <article className="report-card"><header><h2>Top customers</h2><span>Named customers and grouped walk-ins</span></header><CustomersTable data={data} /></article>
       </section>
-      <section className="report-card report-more"><Info /><p>The Excel file also has every sale line, every website order and POS ticket, factory deliveries, supplier payments, PR giveaways, the stock log, cancellations and refunds, sales by hour, and stock with reorder advice for every colour and size.</p><button type="button" className="admin-secondary" disabled={download.isPending} onClick={() => download.mutate()}><Download />Download Excel</button></section>
+      <section className="report-card report-more"><Info /><p>The Excel file also has every sale line, every online order and POS ticket, factory deliveries, supplier payments, PR giveaways, the stock log, cancellations and refunds, sales by hour, and stock with reorder advice for every colour and size.</p><button type="button" className="admin-secondary" disabled={download.isPending} onClick={() => download.mutate()}><Download />Download Excel</button></section>
     </div>}
   </main>
 }
@@ -89,7 +90,7 @@ function Kpis({ data }: { data: ReportOverview }) {
     <article className="kpi primary"><span>Net sales</span><strong>{rs(s.netSales)}</strong><Delta now={s.netSales} before={p.netSales} label={label} /><small className="kpi-sub">{rs(s.averagePerDay)} a day · web {rs(s.webSales)} · shop {rs(s.posSales)}</small></article>
     <article className="kpi"><span>Gross profit</span><strong>{s.costCoverage === null ? '–' : rs(s.grossProfit)}</strong>{s.costCoverage === null ? <small className="kpi-sub">Needs item costs</small> : <Delta now={s.grossProfit} before={p.grossProfit} label={label} />}<small className="kpi-sub">{s.margin === null ? 'No margin yet' : `${percent(s.margin, 1)} margin`}{s.costCoverage !== null && s.costCoverage < 1 ? ` · on ${percent(s.costCoverage)} of sales` : ''}</small></article>
     <article className="kpi"><span>Pieces sold</span><strong>{count(s.units)}</strong><Delta now={s.units} before={p.units} label={label} /><small className="kpi-sub">{count(s.webUnits)} online · {count(s.posUnits)} in shop</small></article>
-    <article className="kpi"><span>Orders &amp; tickets</span><strong>{count(s.transactions)}</strong><Delta now={s.transactions} before={p.transactions} label={label} /><small className="kpi-sub">{s.webOrders} website · {s.posTickets} POS</small></article>
+    <article className="kpi"><span>Orders &amp; tickets</span><strong>{count(s.transactions)}</strong><Delta now={s.transactions} before={p.transactions} label={label} /><small className="kpi-sub">{s.webOrders} online · {s.posTickets} POS</small></article>
     <article className="kpi"><span>Average order</span><strong>{s.transactions ? rs(s.averageOrder) : '–'}</strong><Delta now={s.transactions ? s.averageOrder : null} before={p.transactions ? p.averageOrder : null} label={label} /><small className="kpi-sub">{s.transactions ? `${s.unitsPerTransaction.toFixed(1)} pieces per order` : 'No orders yet'}</small></article>
     <article className="kpi"><span>Discounts given</span><strong>{rs(s.discounts.total)}</strong><small className="kpi-sub">Offers {rsShort(s.discounts.offers)} · member {rsShort(s.discounts.member)} · till {rsShort(s.discounts.manual)}</small><small className="kpi-sub">{s.giveaways.units ? `+ ${s.giveaways.units} PR piece${s.giveaways.units === 1 ? '' : 's'} (${rs(s.giveaways.retailValue)})${s.giveaways.deliveryFee ? ` · courier ${rs(s.giveaways.deliveryFee)}` : ''}` : 'No PR giveaways'}</small></article>
   </section>
@@ -115,9 +116,9 @@ function SalesChart({ points, unit }: { points: Point[]; unit: 'day' | 'month' }
   const name = (point: Point) => (unit === 'day' ? formatDay(point.key) : formatMonth(point.key))
   const short = (point: Point) => (unit === 'day' ? formatDay(point.key, false) : formatMonth(point.key))
   return <div className="sales-chart" ref={box} onMouseLeave={() => setTip(null)}>
-    <div className="chart-legend" aria-hidden="true"><span><i className="web" />Website</span><span><i className="pos" />Shop (POS)</span></div>
+    <div className="chart-legend" aria-hidden="true"><span><i className="web" />Online</span><span><i className="pos" />Shop (POS)</span></div>
     {max === 0 ? <p className="chart-empty">No sales in this period.</p> : null}
-    <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Net sales ${unit === 'day' ? 'per day' : 'per month'}, website and shop`} width={width} height={height}>
+    <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Net sales ${unit === 'day' ? 'per day' : 'per month'}, online and shop`} width={width} height={height}>
       {ticks.map((tick) => <g key={tick}><line x1={pad.left} x2={width - pad.right} y1={y(tick)} y2={y(tick)} className="grid" /><text x={pad.left - 8} y={y(tick) + 4} className="axis" textAnchor="end">{axisLabel(tick, nice)}</text></g>)}
       {points.map((point, index) => {
         const x = pad.left + slot * index + (slot - barW) / 2
@@ -136,12 +137,12 @@ function SalesChart({ points, unit }: { points: Point[]; unit: 'day' | 'month' }
     </svg>
     {tip && <div className="chart-tip" style={{ left: `clamp(90px, ${tip.x}%, calc(100% - 90px))` }} role="status">
       <b>{name(tip.point)}</b>
-      <span><i className="web" />Website<em>{rs(tip.point.web)}</em></span>
+      <span><i className="web" />Online<em>{rs(tip.point.web)}</em></span>
       <span><i className="pos" />Shop<em>{rs(tip.point.pos)}</em></span>
       <span className="total">Total<em>{rs(tip.point.total)}</em></span>
       <small>{tip.point.transactions} order{tip.point.transactions === 1 ? '' : 's'} · {tip.point.units} piece{tip.point.units === 1 ? '' : 's'}{tip.point.profit ? ` · profit ${rs(tip.point.profit)}` : ''}</small>
     </div>}
-    <details className="chart-table"><summary>Show as a table</summary><div className="report-table-wrap"><table><thead><tr><th>{unit === 'day' ? 'Day' : 'Month'}</th><th>Website</th><th>Shop</th><th>Total</th><th>Orders</th><th>Pieces</th></tr></thead><tbody>{points.filter((point) => point.total > 0 || point.transactions > 0).map((point) => <tr key={point.key}><td>{name(point)}</td><td>{rs(point.web)}</td><td>{rs(point.pos)}</td><td><b>{rs(point.total)}</b></td><td>{point.transactions}</td><td>{point.units}</td></tr>)}</tbody></table></div></details>
+    <details className="chart-table"><summary>Show as a table</summary><div className="report-table-wrap"><table><thead><tr><th>{unit === 'day' ? 'Day' : 'Month'}</th><th>Online</th><th>Shop</th><th>Total</th><th>Orders</th><th>Pieces</th></tr></thead><tbody>{points.filter((point) => point.total > 0 || point.transactions > 0).map((point) => <tr key={point.key}><td>{name(point)}</td><td>{rs(point.web)}</td><td>{rs(point.pos)}</td><td><b>{rs(point.total)}</b></td><td>{point.transactions}</td><td>{point.units}</td></tr>)}</tbody></table></div></details>
   </div>
 }
 
@@ -157,9 +158,9 @@ function ChannelSplit({ data }: { data: ReportOverview }) {
   if (netSales <= 0) return <p className="report-muted">No sales in this period.</p>
   const webShare = webSales / netSales
   return <div className="channel-split">
-    <div className="split-track" role="img" aria-label={`Website ${percent(webShare)}, shop ${percent(1 - webShare)}`}>{webSales > 0 && <span className="web" style={{ flexGrow: webSales }} />}{posSales > 0 && <span className="pos" style={{ flexGrow: posSales }} />}</div>
+    <div className="split-track" role="img" aria-label={`Online ${percent(webShare)}, shop ${percent(1 - webShare)}`}>{webSales > 0 && <span className="web" style={{ flexGrow: webSales }} />}{posSales > 0 && <span className="pos" style={{ flexGrow: posSales }} />}</div>
     <dl>
-      <div><dt><i className="web" />Website</dt><dd><b>{percent(webShare)}</b>{rs(webSales)} · {webOrders} order{webOrders === 1 ? '' : 's'}</dd></div>
+      <div><dt><i className="web" />Online</dt><dd><b>{percent(webShare)}</b>{rs(webSales)} · {webOrders} order{webOrders === 1 ? '' : 's'}</dd></div>
       <div><dt><i className="pos" />Shop (POS)</dt><dd><b>{percent(1 - webShare)}</b>{rs(posSales)} · {posTickets} ticket{posTickets === 1 ? '' : 's'}</dd></div>
       {data.summary.shippingCharged > 0 && <div><dt><Truck aria-hidden="true" />Delivery charged</dt><dd>{rs(data.summary.shippingCharged)} (not in sales)</dd></div>}
     </dl>

@@ -21,6 +21,8 @@ export type ReportOverview = {
   series: { unit: 'day' | 'month'; points: Point[] }
   weekdays: Array<{ day: string; netSales: number; transactions: number }>
   payments: Array<{ label: string; amount: number }>
+  /** Missing from a server that has not been updated yet. */
+  orderSources?: Array<{ source: string; orders: number; units: number; netSales: number }>
   products: Group[]
   categories: Group[]
   staff: Array<{ name: string; tickets: number; units: number; netSales: number; averageTicket: number; discounts: number; prTickets: number; prUnits: number }>

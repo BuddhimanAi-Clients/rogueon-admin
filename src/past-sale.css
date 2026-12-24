@@ -41,6 +41,8 @@
 .past-sizes button{min-width:62px;min-height:46px;padding:5px 9px;display:grid;justify-items:center;align-content:center;gap:1px;border:1px solid var(--line);background:#fff}
 .past-sizes button:hover{border-color:var(--ink)}
 .past-sizes button.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);background:#f4f4f0}
+.past-sizes button:disabled{border-color:var(--line);opacity:.4;cursor:not-allowed}
+.past-sizes button.on:disabled{border-color:var(--ink);opacity:1}
 .past-sizes b{font-size:13px}
 .past-sizes button small{color:var(--muted);font-size:10.5px}
 .past-lines{border:1px solid var(--ink)}

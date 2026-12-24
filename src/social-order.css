@@ -1,0 +1,30 @@
+/* New social order: shares the step layout of past-sale.css. */
+.social-sources{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.social-sources button{min-height:46px;padding:0 8px;border:1px solid var(--line);background:#fff;font-size:13px;font-weight:700}
+.social-sources button:hover,.social-pay button:hover{border-color:var(--ink)}
+.social-sources button[aria-pressed=true],.social-pay button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:#fff}
+.social-field{min-width:0;display:grid;gap:6px}
+.social-field textarea{width:100%;padding:11px 12px;border:1px solid var(--line);background:#fff;font:inherit;font-size:14px;resize:vertical}
+.social-field textarea:focus-visible{outline:0;border-color:var(--blue)}
+.social-field .area-select-input input{padding-left:40px}
+.social-price{display:grid;justify-items:end;font-size:13.5px;font-weight:700}
+.social-price s{color:var(--muted);font-size:12px;font-weight:400}
+.social-lines article{grid-template-columns:auto minmax(0,1fr) auto 96px auto}
+.social-pay{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.social-pay button{min-height:72px;padding:12px 14px;display:grid;gap:4px;align-content:center;border:1px solid var(--line);background:#fff;text-align:left}
+.social-pay strong{font-size:14px}
+.social-pay small{color:var(--muted);font-size:12px;line-height:1.4}
+.social-pay button[aria-pressed=true] small{color:#c9cad0}
+.social-due{padding:14px;display:grid;gap:8px;background:#f3f3ef;font-size:13px}
+.social-due p{display:flex;justify-content:space-between;gap:12px}
+.social-due p:first-child b{font-size:17px}
+.social-message{display:flex;flex-wrap:wrap;gap:8px}
+.social-message>*{flex:1 1 auto;padding-inline:12px;justify-content:center;white-space:nowrap}
+.social-received{padding:12px;display:flex;align-items:center;gap:10px;border:1px solid var(--ink);background:#fff;font-size:13px;font-weight:700;cursor:pointer}
+.social-received input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--ink)}
+.social-from>div{padding:14px 16px;display:grid;gap:4px;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.social-from small{color:var(--muted)}
+.social-from span{margin-top:6px;padding:10px 12px;background:#f3f3ef}
+@media(max-width:1250px){.social-lines article{grid-template-columns:auto minmax(0,1fr) auto}.social-price{grid-column:2;justify-items:start}}
+@media(max-width:760px){.social-sources{grid-template-columns:repeat(3,minmax(0,1fr))}.social-field textarea{font-size:16px}}
+@media(max-width:400px){.social-pay{grid-template-columns:1fr}}

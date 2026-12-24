@@ -1,20 +1,19 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, ArrowLeft, Banknote, Boxes, CalendarRange, Check, Minus, PackageX, Plus, QrCode, Search, Split, Trash2, UserRoundX } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, Banknote, Boxes, CalendarRange, Check, Minus, PackageX, Plus, QrCode, Split, Trash2, UserRoundX } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { CustomerSearch, NewCustomerForm, type PickedCustomer } from '../components/CustomerFields'
 import { Img } from '../components/Img'
+import { ProductSearch, type Product, type Variant } from '../components/ProductSearch'
 import { Select } from '../components/Select'
 import { ApiError, apiRequest } from '../lib/api'
-import { bySize } from '../lib/purchasing'
 import { shiftDays, shopToday } from '../lib/reports'
+import { useDebounced } from '../lib/use-debounced'
 import { nepalPhone, registerCustomer } from '../lib/sale-customer'
 import type { AdminPosSale, Paginated, Staff } from '../types/admin'
 import '../past-sale.css'
 
-type Variant = { id: string; sku: string; size: string; color: string; price: string; stockQty?: number }
-type Product = { id: string; name: string; images: string[]; variants: Variant[] }
 type Line = { variant: Variant; product: Product; qty: number; /** Typed only when it was not the system's price. */ price: string | null }
 type Notice = { code: string; message: string; variantId?: string }
 type Preview = {
@@ -28,12 +27,6 @@ const dayName = (day: string) => new Intl.DateTimeFormat('en-GB', { weekday: 'sh
 const fullDay = (day: string) => new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`))
 const shopClock = () => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kathmandu', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date())
 const validPrice = (price: string) => /^\d{1,10}(\.\d{1,2})?$/.test(price) && Number(price) > 0
-
-function useDebounced<T>(value: T, delay: number) {
-  const [settled, setSettled] = useState(value)
-  useEffect(() => { const timer = setTimeout(() => setSettled(value), delay); return () => clearTimeout(timer) }, [value, delay])
-  return settled
-}
 
 /** For a sale the counter forgot to enter. It lands on its own day in the reports. */
 export function AddPastSalePage() {
@@ -252,23 +245,4 @@ export function AddPastSalePage() {
       </aside>
     </div>
   </main>
-}
-
-/** Search the shop's products and tap a size to add it. Sold-out sizes stay available: the sale did happen. */
-function ProductSearch({ onAdd, inSale }: { onAdd: (product: Product, variant: Variant) => void; inSale: (variantId: string) => number }) {
-  const [search, setSearch] = useState('')
-  const term = useDebounced(search.trim(), 250)
-  const results = useQuery({ queryKey: ['past-sale-products', term], enabled: term.length > 0, placeholderData: keepPreviousData, queryFn: async () => (await apiRequest<Paginated<Product>>(`/api/v1/products?channel=pos&limit=8&search=${encodeURIComponent(term)}`)).data })
-  return <div className="past-search">
-    <label><Search /><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search product name or SKU" aria-label="Search products" /></label>
-    {term && results.isError && <p className="past-error">{results.error.message}</p>}
-    {term && results.data?.length === 0 && <p className="past-hint">Nothing found for “{term}”.</p>}
-    {term && results.data && results.data.length > 0 && <div className="past-results">{results.data.map((product) => <article key={product.id}>
-      <span className="inv-photo">{product.images[0] ? <Img size="thumb" src={product.images[0]} alt="" /> : <Boxes />}</span>
-      <div><strong>{product.name}</strong>{[...new Set(product.variants.map((variant) => variant.color))].map((color) => <div className="past-sizes" key={color}><small>{color}</small>{product.variants.filter((variant) => variant.color === color).sort((a, b) => bySize(a.size, b.size)).map((variant) => {
-        const count = inSale(variant.id)
-        return <button type="button" key={variant.id} className={count ? 'on' : ''} aria-label={`Add ${product.name} ${color} ${variant.size}, ${variant.stockQty ?? 0} in stock`} onClick={() => onAdd(product, variant)}><b>{variant.size}{count > 0 && ` ×${count}`}</b><small>{(variant.stockQty ?? 0) > 0 ? `${variant.stockQty} left` : 'none left'}</small></button>
-      })}</div>)}</div>
-    </article>)}</div>}
-  </div>
 }

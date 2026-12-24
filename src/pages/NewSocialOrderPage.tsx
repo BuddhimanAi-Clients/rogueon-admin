@@ -1,0 +1,206 @@
+import { useMemo, useRef, useState } from 'react'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { ArrowLeft, Boxes, Check, Copy, MessageCircle, Minus, PackageX, Plus, Trash2, Truck } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { toast } from 'sonner'
+import { DeliveryAreaSelect } from '../components/DeliveryAreaSelect'
+import { Img } from '../components/Img'
+import { ProductSearch, type Product, type Variant } from '../components/ProductSearch'
+import { ApiError, apiRequest } from '../lib/api'
+import { areaLabel, isNepalMobile, useDeliveryQuote } from '../lib/delivery'
+import { SOCIAL_SOURCES, SOURCE_LABELS, type SocialSource } from '../lib/order-source'
+import { useDebounced } from '../lib/use-debounced'
+import type { AdminOrder } from '../types/admin'
+import type { DeliveryType } from '../types/delivery'
+import '../past-sale.css'
+import '../social-order.css'
+
+type Line = { product: Product; variant: Variant; qty: number }
+type Preview = {
+  lines: { variantId: string; price: string; originalPrice: string | null; saleName: string | null; lineTotal: string; stockQty: number }[]
+  problems: { variantId: string; message: string }[]
+  subtotal: string
+  advancePercent: string
+  delivery: { fee: string; deliveryType: DeliveryType; total: string; payNow: string; payCourier: string } | null
+}
+const EMPTY = { name: '', phone: '', address: '', email: '' }
+const rs = (value: number | string) => `Rs. ${Number(value).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
+
+/** An order agreed in a chat or on the phone, typed in by the Admin with the website's prices and payment rules. */
+export function NewSocialOrderPage() {
+  const navigate = useNavigate()
+  const client = useQueryClient()
+  const [source, setSource] = useState<SocialSource>('instagram')
+  const [handle, setHandle] = useState('')
+  const [lines, setLines] = useState<Line[]>([])
+  const [customer, setCustomer] = useState(EMPTY)
+  const [branch, setBranch] = useState('')
+  const [deliveryType, setDeliveryType] = useState<DeliveryType>('Door2Door')
+  const [paymentMethod, setPaymentMethod] = useState<'cod' | 'qr'>('cod')
+  const [receivedFor, setReceivedFor] = useState('')
+  const [note, setNote] = useState('')
+  const attempt = useRef({ body: '', id: '' })
+
+  const options = useDeliveryQuote(branch)
+  const order = { items: lines.map((line) => ({ variantId: line.variant.id, qty: line.qty })), paymentMethod, deliveryType, ...(branch ? { branch } : {}) }
+  const key = JSON.stringify(order)
+  const settled = useDebounced(key, 250)
+  const preview = useQuery({
+    queryKey: ['social-order-preview', settled],
+    enabled: lines.length > 0 && settled === key,
+    queryFn: async () => (await apiRequest<{ data: Preview }>('/api/v1/admin/orders/preview', { method: 'POST', body: settled })).data,
+    placeholderData: keepPreviousData,
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+  })
+  const checked = lines.length > 0 && settled === key && preview.isSuccess && !preview.isPlaceholderData && !preview.isFetching
+  const quote = lines.length ? preview.data : undefined
+  const quoted = useMemo(() => new Map(quote?.lines.map((line) => [line.variantId, line])), [quote])
+  const problems = quote?.problems ?? []
+  const due = branch ? quote?.delivery ?? null : null
+  // Ticked for one exact amount: when the amount changes it has to be ticked again.
+  const received = Boolean(due) && receivedFor === due!.payNow
+  const phoneWrong = customer.phone.trim() !== '' && !isNepalMobile(customer.phone)
+  const emailWrong = customer.email.trim() !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email.trim())
+  const blocker = !lines.length ? 'Add what they want'
+    : customer.name.trim().length < 2 ? 'Enter the customer’s name'
+    : !isNepalMobile(customer.phone) ? 'Enter a valid mobile number'
+    : !branch ? 'Choose the delivery area'
+    : customer.address.trim().length < 5 ? 'Enter the full address'
+    : emailWrong ? 'Check the email address'
+    : preview.isError && settled === key ? preview.error.message
+    : problems.length ? 'Not enough stock'
+    : !checked || !due ? 'Checking…'
+    : !received ? 'Confirm the payment first' : ''
+
+  const set = (change: Partial<typeof EMPTY>) => setCustomer((current) => ({ ...current, ...change }))
+  function add(product: Product, variant: Variant) {
+    setLines((current) => current.some((line) => line.variant.id === variant.id)
+      ? current.map((line) => line.variant.id === variant.id ? { ...line, qty: line.qty + 1 } : line)
+      : [...current, { product, variant, qty: 1 }])
+  }
+  const setQty = (id: string, qty: number) => setLines((current) => current.map((line) => line.variant.id === id ? { ...line, qty } : line))
+  const remove = (id: string) => setLines((current) => current.filter((line) => line.variant.id !== id))
+
+  const messageReady = Boolean(due) && checked && !problems.length
+  const message = due ? [
+    `Hi${customer.name.trim() ? ` ${customer.name.trim()}` : ''}, here is your ROGUEON order:`,
+    ...lines.map((line) => `• ${line.qty} × ${line.product.name}, ${line.variant.size} / ${line.variant.color}: ${rs(quoted.get(line.variant.id)?.lineTotal ?? 0)}`),
+    `Delivery to ${areaLabel(branch)}${deliveryType === 'Door2Branch' ? ' (collect from the courier branch)' : ''}: ${rs(due.fee)}`,
+    `Total: ${rs(due.total)}`,
+    '',
+    paymentMethod === 'cod' ? `Please pay ${rs(due.payNow)} now to confirm, and ${rs(due.payCourier)} in cash when it arrives.` : `Please pay ${rs(due.payNow)} to confirm.`,
+    'Send us a screenshot after paying.',
+  ].join('\n') : ''
+  async function copy() {
+    try { await navigator.clipboard.writeText(message); toast.success('Message copied. Paste it in the chat.') }
+    catch { toast.error('Copy did not work in this browser') }
+  }
+
+  const save = useMutation({
+    mutationFn: async (bookNow: boolean) => {
+      const { email, ...who } = customer
+      const body = {
+        ...order, source, sourceHandle: handle, bookNow,
+        customer: { ...who, ...(email.trim() ? { email: email.trim() } : {}) },
+        staffNote: note, paymentReceived: true, expectedTotal: due!.total,
+      }
+      // Pressing again after a lost answer sends the same id, so there is one order.
+      const signature = JSON.stringify({ ...body, bookNow: undefined })
+      if (attempt.current.body !== signature) attempt.current = { body: signature, id: crypto.randomUUID() }
+      return apiRequest<{ data: AdminOrder; bookingError: string | null }>('/api/v1/admin/orders', { method: 'POST', body: JSON.stringify({ ...body, requestId: attempt.current.id }) })
+    },
+    onSuccess: ({ data, bookingError }) => {
+      void client.invalidateQueries()
+      if (bookingError) toast.warning(`Order saved, but the courier was not booked. ${bookingError}`, { duration: 12_000 })
+      else toast.success(data.status === 'shipped' ? 'Order created and courier booked' : 'Order created')
+      navigate(`/orders/${data.id}`)
+    },
+    onError: (error) => {
+      toast.error(error.message, { duration: 7_000 })
+      // Stock or prices changed meanwhile: show the new state.
+      if (error instanceof ApiError && error.status === 409) void preview.refetch()
+    },
+  })
+
+  const advance = Number(quote?.advancePercent ?? 0)
+  return <main className="admin-page past-sale">
+    <Link className="admin-back" to="/orders"><ArrowLeft />Online orders</Link>
+    <header className="admin-page-head"><div><p>ORDERED IN CHAT OR BY PHONE</p><h1>NEW SOCIAL ORDER</h1><span>Fill this in for the customer. Then pack and send it like a website order.</span></div></header>
+    <div className="past-grid">
+      <div className="past-steps">
+        <section className="admin-panel">
+          <header><div><p>STEP 1</p><h2>Where did they order?</h2></div></header>
+          <div className="past-body">
+            <div className="social-sources" role="group" aria-label="Where they ordered">{SOCIAL_SOURCES.map((id) => <button type="button" key={id} aria-pressed={source === id} onClick={() => setSource(id)}>{SOURCE_LABELS[id]}</button>)}</div>
+            {source !== 'phone' && <label className="social-field"><span>Their username (optional)</span><input value={handle} maxLength={120} autoCapitalize="none" autoComplete="off" placeholder="@username" onChange={(event) => setHandle(event.target.value)} /></label>}
+          </div>
+        </section>
+
+        <section className="admin-panel">
+          <header><div><p>STEP 2</p><h2>What do they want?</h2></div></header>
+          <div className="past-body">
+            <ProductSearch inStockOnly onAdd={add} inSale={(id) => lines.find((line) => line.variant.id === id)?.qty ?? 0} />
+            {lines.length > 0 && <div className="past-lines social-lines">{lines.map((line) => {
+              const info = quoted.get(line.variant.id)
+              const stock = info?.stockQty ?? line.variant.stockQty ?? 0
+              return <article key={line.variant.id} className={line.qty > stock ? 'short' : ''}>
+                <span className="inv-photo">{line.product.images[0] ? <Img size="thumb" src={line.product.images[0]} alt="" /> : <Boxes />}</span>
+                <div className="past-line-name"><strong>{line.product.name}</strong><small>{line.variant.size} / {line.variant.color}{info?.saleName ? ` · ${info.saleName}` : ''}</small><em>{line.qty > stock ? stock > 0 ? `Only ${stock} in stock` : 'None left in stock' : `${stock} in stock`}</em></div>
+                <div className="past-qty"><button type="button" aria-label="One less" disabled={line.qty <= 1} onClick={() => setQty(line.variant.id, line.qty - 1)}><Minus /></button><b>{line.qty}</b><button type="button" aria-label="One more" disabled={line.qty >= stock} onClick={() => setQty(line.variant.id, line.qty + 1)}><Plus /></button></div>
+                <div className="social-price">{info ? <>{info.originalPrice && <s>{rs(Number(info.originalPrice) * line.qty)}</s>}<span>{rs(info.lineTotal)}</span></> : '…'}</div>
+                <button type="button" className="past-remove" aria-label={`Remove ${line.product.name} ${line.variant.size}`} onClick={() => remove(line.variant.id)}><Trash2 /></button>
+              </article>
+            })}</div>}
+          </div>
+        </section>
+
+        <section className="admin-panel">
+          <header><div><p>STEP 3</p><h2>Who and where?</h2></div></header>
+          <div className="past-body">
+            <div className="past-two">
+              <label><span>Name</span><input value={customer.name} maxLength={120} autoComplete="off" onChange={(event) => set({ name: event.target.value })} /></label>
+              <label><span>Phone</span><input type="tel" inputMode="tel" value={customer.phone} maxLength={20} autoComplete="off" placeholder="98XXXXXXXX" aria-invalid={phoneWrong} onChange={(event) => set({ phone: event.target.value })} /></label>
+            </div>
+            <div className="social-field"><label htmlFor="social-area"><span>Delivery area</span><i hidden /></label><DeliveryAreaSelect id="social-area" value={branch} onChange={(next) => { setBranch(next); setDeliveryType('Door2Door') }} /></div>
+            <label className="social-field"><span>Full address</span><textarea rows={2} value={customer.address} maxLength={500} placeholder="Street, house or a landmark near it" onChange={(event) => set({ address: event.target.value })} /></label>
+            {branch && options.isError && <p className="past-error" role="alert">{options.error.message}</p>}
+            {(options.data?.length ?? 0) > 1 && <div className="pr-types" role="radiogroup" aria-label="Delivery type">{options.data!.map((option) => <button type="button" role="radio" key={option.deliveryType} aria-checked={option.deliveryType === deliveryType} onClick={() => setDeliveryType(option.deliveryType)}>{option.deliveryType === 'Door2Branch' ? 'Branch pickup' : 'Home delivery'}<b>{rs(option.deliveryFee)}</b></button>)}</div>}
+            <label className="social-field"><span>Email (optional, sends them a receipt)</span><input type="email" value={customer.email} maxLength={320} autoComplete="off" aria-invalid={emailWrong} onChange={(event) => set({ email: event.target.value })} /></label>
+          </div>
+        </section>
+
+        <section className="admin-panel">
+          <header><div><p>STEP 4</p><h2>How will they pay?</h2></div></header>
+          <div className="past-body">
+            <div className="social-pay" role="group" aria-label="Payment method">
+              <button type="button" aria-pressed={paymentMethod === 'cod'} onClick={() => setPaymentMethod('cod')}><strong>Cash on delivery</strong><small>{!quote ? 'Part of it now' : advance > 0 ? `Delivery fee and ${advance}% of the items now` : 'Delivery fee now'}, the rest to the courier</small></button>
+              <button type="button" aria-pressed={paymentMethod === 'qr'} onClick={() => setPaymentMethod('qr')}><strong>Full payment</strong><small>Everything now, nothing to the courier</small></button>
+            </div>
+            <label className="social-field"><span>Note for the team (optional)</span><input value={note} maxLength={1000} onChange={(event) => setNote(event.target.value)} placeholder="e.g. Call after 5pm" /></label>
+          </div>
+        </section>
+      </div>
+
+      <aside className="past-summary admin-panel">
+        <header><div><p>CHECK AND CREATE</p><h2>{SOURCE_LABELS[source]} order</h2></div></header>
+        <div className="past-body">
+          {lines.length ? <><ul>{lines.map((line) => <li key={line.variant.id}><span>{line.qty} × {line.product.name} · {line.variant.size}</span><b>{quoted.has(line.variant.id) ? rs(quoted.get(line.variant.id)!.lineTotal) : '…'}</b></li>)}</ul>
+            <p className="past-row"><span>Delivery{branch ? ` to ${areaLabel(branch)}` : ''}</span><b>{due ? rs(due.fee) : branch ? '…' : 'Choose the area'}</b></p>
+            <p className="past-total"><span>{due ? 'Total' : 'Items'}</span><strong>{due ? rs(due.total) : quote ? rs(quote.subtotal) : '…'}</strong></p></>
+            : <p className="past-hint">Add products to see the total.</p>}
+          {problems.length > 0 && <div className="past-notice bad" role="alert"><PackageX /><div><strong>Not enough stock</strong>{problems.map((item) => <span key={item.variantId}>{item.message}</span>)}</div></div>}
+          {due && lines.length > 0 && <>
+            <div className="social-due"><p><span>Customer pays now</span><b>{rs(due.payNow)}</b></p><p><span>Courier collects</span><b>{rs(due.payCourier)}</b></p></div>
+            <div className="social-message"><button type="button" className="admin-secondary" disabled={!messageReady} onClick={copy}><Copy />Copy message</button>
+              {source === 'whatsapp' && messageReady && isNepalMobile(customer.phone) && <a className="admin-secondary" target="_blank" rel="noreferrer" href={`https://wa.me/977${customer.phone.replace(/\D/g, '').slice(-10)}?text=${encodeURIComponent(message)}`}><MessageCircle />WhatsApp</a>}</div>
+            <label className="social-received"><input type="checkbox" disabled={!checked} checked={received} onChange={(event) => setReceivedFor(event.target.checked ? due.payNow : '')} /><span>I have received {rs(due.payNow)}</span></label>
+          </>}
+          <button type="button" className="admin-primary past-save" disabled={Boolean(blocker) || save.isPending} onClick={() => save.mutate(false)}><Check />{save.isPending ? 'Saving…' : blocker || 'Create order'}</button>
+          <button type="button" className="admin-secondary past-save" disabled={Boolean(blocker) || save.isPending} onClick={() => save.mutate(true)}><Truck />Create and book courier</button>
+        </div>
+      </aside>
+    </div>
+  </main>
+}

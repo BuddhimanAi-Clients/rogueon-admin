@@ -80,9 +80,12 @@ function Photo({ src }: { src: string | null }) {
 }
 
 const reasons: Record<InventoryLog['reason'], string> = {
-  restock: 'Restock', adjustment: 'Recount / adjustment', web_order: 'Website order', pos_sale: 'POS sale', initial_stock: 'Initial stock',
+  restock: 'Restock', adjustment: 'Recount / adjustment', web_order: 'Online order', pos_sale: 'POS sale', initial_stock: 'Initial stock',
   purchase_receipt: 'Purchase delivery', supplier_return: 'Returned to supplier', pr_giveaway: 'PR giveaway (POS)',
 }
+
+/** Stock an Admin sold in chat or by phone leaves with the same reason as a website order. */
+const reasonOf = (log: InventoryLog) => log.reason === 'web_order' && log.source === 'admin' ? 'Social order' : log.reason === 'web_order' ? 'Website order' : reasons[log.reason]
 
 export function StockPage() {
   const [params, setParams] = useSearchParams()
@@ -119,7 +122,7 @@ export function StockPage() {
 
   const entries = inventory.data ? (logs.data ?? [])
     .map((log) => ({ log, item: describe(log.variant, inventory.data, log.variant.product.name) }))
-    .filter(({ log, item }) => (!reason || log.reason === reason) && (!category || item.category === category) && matches(item, query, reasons[log.reason])) : []
+    .filter(({ log, item }) => (!reason || log.reason === reason) && (!category || item.category === category) && matches(item, query, reasonOf(log))) : []
   const editable = new Map(items.map((item) => [item.variant.id, item]))
 
   const loading = inventory.isPending || (tab === 'audit' && logs.isPending)
@@ -173,7 +176,7 @@ export function StockPage() {
           <Photo src={item.image} />
           <div className="inv-variant"><strong>{item.name}</strong><p>{item.category && <em className="inv-category">{item.category}</em>}<span>{item.variant.color} · {item.variant.size}</span></p><small>{item.variant.sku}</small></div>
           <span className={`inv-change ${log.changeQty > 0 ? 'positive' : 'negative'}`}>{log.changeQty > 0 ? <ArrowUp /> : <ArrowDown />}{log.changeQty > 0 ? '+' : ''}{log.changeQty}</span>
-          <div className="inv-when"><strong>{reasons[log.reason]}</strong><small>{log.source} · {new Date(log.createdAt).toLocaleString()}</small></div>
+          <div className="inv-when"><strong>{reasonOf(log)}</strong><small>{log.source} · {new Date(log.createdAt).toLocaleString()}</small></div>
           <div className="inv-actions">{current && <><button onClick={() => setAction({ item: current, mode: 'restock' })}><PackagePlus />Restock</button><button onClick={() => setAction({ item: current, mode: 'recount' })}><ClipboardCheck />Recount</button></>}</div>
         </article> })}
         <footer><span>Showing {Math.min(shown, entries.length)} of {entries.length}</span>{entries.length > shown && <button className="admin-secondary" onClick={() => setShown(shown + 50)}>Show more</button>}</footer>
