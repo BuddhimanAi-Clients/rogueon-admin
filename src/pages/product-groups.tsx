@@ -17,7 +17,7 @@ const SWATCHES: Record<string, string> = {
   red: '#c8312f', maroon: '#7a1f2b', pink: '#f2a7c3', babypink: '#f7c6d6', 'baby pink': '#f7c6d6', purple: '#7a4bc4', brown: '#7a4f2c', beige: '#d9c6a3', cream: '#f1e7cf',
   yellow: '#f2c230', orange: '#ec7a2c', charcoal: '#3b3d42', sand: '#d8c29a', khaki: '#b3a17a', mustard: '#c9a227', lavender: '#b9a6e0', sky: '#8cc4ec',
 }
-const swatchOf = (color: string) => SWATCHES[color.trim().toLowerCase()]
+export const swatchOf = (color: string) => SWATCHES[color.trim().toLowerCase()]
 
 function groupByColour(variants: ListVariant[]) {
   const groups = new Map<string, ListVariant[]>()

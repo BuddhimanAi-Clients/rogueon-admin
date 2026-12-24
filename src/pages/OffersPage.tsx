@@ -4,7 +4,7 @@ import { BadgePercent, Copy, Pause, Pencil, Play, Plus, Square, Trash2 } from 'l
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { apiRequest } from '../lib/api'
-import { OFFERS_KEY, listOffers, nepalTime, offerRange, offerReach } from '../lib/offers'
+import { OFFERS_KEY, SETTINGS_KEY, bannerVars, listOffers, offerSettings, saveOfferSettings, nepalTime, offerRange, offerReach } from '../lib/offers'
 import type { Offer } from '../lib/offers'
 
 const GROUPS: Array<{ title: string; statuses: Offer['status'][] }> = [
@@ -28,6 +28,14 @@ export function OffersPage() {
     onError: (error) => toast.error(error.message),
     onSettled: () => { setConfirming(''); void client.invalidateQueries({ queryKey: OFFERS_KEY }) },
   })
+  const settings = useQuery({ queryKey: SETTINGS_KEY, queryFn: offerSettings, retry: false })
+  const arrange = useMutation({
+    mutationFn: saveOfferSettings,
+    onSuccess: (_result, on) => toast.success(on ? 'Biggest discounts now come first' : 'Products are back in your own order'),
+    onError: (error) => toast.error(error.message),
+    onSettled: () => client.invalidateQueries({ queryKey: SETTINGS_KEY }),
+  })
+  const offersFirst = arrange.isPending ? arrange.variables : settings.data?.offersFirst
   // Ending and deleting cannot be undone, so they take a second click.
   function confirmed(offer: Offer, action: Action) {
     const key = offer.id + action
@@ -42,6 +50,13 @@ export function OffersPage() {
         <Link className="admin-primary" to="/offers/new"><Plus />New offer</Link>
       </header>
 
+      {offersFirst !== undefined && (
+        <label className="offer-switch">
+          <input type="checkbox" role="switch" checked={offersFirst} disabled={arrange.isPending} onChange={(event) => arrange.mutate(event.target.checked)} />
+          <span><strong>Biggest discounts first</strong><small>While an offer runs, the home page and shop list 70% off before 50%, 30% and so on. Your own product order is kept, and comes back when this is off or the offer ends.</small></span>
+        </label>
+      )}
+
       {offers.isPending ? <div className="admin-empty compact"><p>Loading offers…</p></div>
         : offers.isError ? <div className="admin-empty compact"><h2>Offers did not load</h2><p>{offers.error.message}</p><button className="admin-secondary" onClick={() => offers.refetch()}>Try again</button></div>
         : offers.data.length === 0 ? <div className="admin-panel admin-empty"><BadgePercent /><h2>No offers yet</h2><p>Create one now and schedule it for later, or start it right away.</p><Link className="admin-primary" to="/offers/new"><Plus />New offer</Link></div>
@@ -54,7 +69,7 @@ export function OffersPage() {
                 const { min, max } = offerRange(offer)
                 return (
                 <article className={`offer-row ${offer.status}`} key={offer.id}>
-                  <Link className="offer-row__figure" data-offer-theme={offer.theme} to={`/offers/${offer.id}`} aria-label={`Edit ${offer.name}`}>{min < max && <em>Up to</em>}<span>{max}<small>%</small></span></Link>
+                  <Link className="offer-row__figure" data-offer-theme={offer.theme} style={bannerVars(offer.colors)} to={`/offers/${offer.id}`} aria-label={`Edit ${offer.name}`}>{min < max && <em>Up to</em>}<span>{max}<small>%</small></span></Link>
                   <div className="offer-row__main">
                     <h3><Link to={`/offers/${offer.id}`}>{offer.name}</Link><em className={`admin-status ${STATUS_STYLE[offer.status]}`}>{offer.status}</em></h3>
                     <p>{offerReach(offer)}{min < max && `, ${min}% to ${max}% off`}</p>

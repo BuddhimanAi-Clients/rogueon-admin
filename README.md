@@ -48,7 +48,7 @@ Deployed on Vercel; `vercel.json` rewrites every path to `index.html`.
 | `/products`, `/products/:id` | products as boxes with variants grouped by colour (sizes show stock), filters by category and status, sort by name, warning when products share a name; detail: variants with price and cost (cost feeds profit in Reports), photos by colour, member-discount switch |
 | `/products/order` | drag live products into the order the Website shows them (all, or within a category); new products start on top, sold-out ones show last |
 | `/products/import` | bulk import from the Excel template plus photo folders (PNG only), with a step-by-step guide |
-| `/offers`, `/offers/new`, `/offers/:id` | sales: one percentage for all / category / chosen products, or a different one per product with a limit ("up to 70%"), schedule (Nepal time), colours, live preview, pause and end |
+| `/offers`, `/offers/new`, `/offers/:id` | sales: one percentage for all / category / chosen products, or a different one per product with a limit ("up to 70%"), also per colour or size in a popup; stock and status in the list; schedule (Nepal time), ready-made or own colours, moving products or a photo as banner, switch for biggest discounts first, live preview, pause and end |
 | `/categories` | category tree and category photos |
 | `/stock` | search all variants by name, category, colour, size or SKU; restock, recount from a shelf count; searchable inventory audit log |
 | `/purchasing` | warehouse purchasing: overview, purchase orders, suppliers, returns to factory, supplier payments |
