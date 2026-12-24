@@ -37,7 +37,7 @@ export function NewSocialOrderPage() {
   const [branch, setBranch] = useState('')
   const [deliveryType, setDeliveryType] = useState<DeliveryType>('Door2Door')
   const [paymentMethod, setPaymentMethod] = useState<'cod' | 'qr'>('cod')
-  const [receivedFor, setReceivedFor] = useState('')
+  const [paid, setPaid] = useState('')
   const [note, setNote] = useState('')
   const attempt = useRef({ body: '', id: '' })
 
@@ -59,8 +59,16 @@ export function NewSocialOrderPage() {
   const quoted = useMemo(() => new Map(quote?.lines.map((line) => [line.variantId, line])), [quote])
   const problems = quote?.problems ?? []
   const due = branch ? quote?.delivery ?? null : null
-  // Ticked for one exact amount: when the amount changes it has to be ticked again.
-  const received = Boolean(due) && receivedFor === due!.payNow
+  // What they really paid; the rest is worked out from the current total. In paisa, so the sums are exact.
+  const paisa = (value: string) => Math.round(Number(value) * 100)
+  const typed = paid.trim()
+  const paidValid = /^\d{1,10}(\.\d{1,2})?$/.test(typed) && paisa(typed) > 0
+  const left = due && paidValid ? (paisa(due.total) - paisa(typed)) / 100 : null
+  const short = due && paidValid ? (paisa(due.payNow) - paisa(typed)) / 100 : 0
+  const paidProblem = !due || !typed ? ''
+    : !paidValid ? 'Enter an amount in rupees'
+    : left! < 0 ? `That is ${rs(-left!)} more than the total`
+    : paymentMethod === 'qr' && left! > 0 ? `${rs(left!)} is missing. If the courier should collect it, choose Cash on delivery.` : ''
   const phoneWrong = customer.phone.trim() !== '' && !isNepalMobile(customer.phone)
   const emailWrong = customer.email.trim() !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email.trim())
   const blocker = !lines.length ? 'Add what they want'
@@ -72,7 +80,8 @@ export function NewSocialOrderPage() {
     : preview.isError && settled === key ? preview.error.message
     : problems.length ? 'Not enough stock'
     : !checked || !due ? 'Checking…'
-    : !received ? 'Confirm the payment first' : ''
+    : !typed ? 'Enter what they paid'
+    : paidProblem ? 'Check the amount paid' : ''
 
   const set = (change: Partial<typeof EMPTY>) => setCustomer((current) => ({ ...current, ...change }))
   function add(product: Product, variant: Variant) {
@@ -105,6 +114,8 @@ export function NewSocialOrderPage() {
         ...order, source, sourceHandle: handle, bookNow,
         customer: { ...who, ...(email.trim() ? { email: email.trim() } : {}) },
         staffNote: note, paymentReceived: true, expectedTotal: due!.total,
+        // Only sent when it differs from what we asked for.
+        ...(short !== 0 ? { amountReceived: typed } : {}),
       }
       // Pressing again after a lost answer sends the same id, so there is one order.
       const signature = JSON.stringify({ ...body, bookNow: undefined })
@@ -192,10 +203,21 @@ export function NewSocialOrderPage() {
             : <p className="past-hint">Add products to see the total.</p>}
           {problems.length > 0 && <div className="past-notice bad" role="alert"><PackageX /><div><strong>Not enough stock</strong>{problems.map((item) => <span key={item.variantId}>{item.message}</span>)}</div></div>}
           {due && lines.length > 0 && <>
-            <div className="social-due"><p><span>Customer pays now</span><b>{rs(due.payNow)}</b></p><p><span>Courier collects</span><b>{rs(due.payCourier)}</b></p></div>
+            <div className="social-due"><p><span>Ask them to pay</span><b>{rs(due.payNow)}</b></p></div>
             <div className="social-message"><button type="button" className="admin-secondary" disabled={!messageReady} onClick={copy}><Copy />Copy message</button>
               {source === 'whatsapp' && messageReady && isNepalMobile(customer.phone) && <a className="admin-secondary" target="_blank" rel="noreferrer" href={`https://wa.me/977${customer.phone.replace(/\D/g, '').slice(-10)}?text=${encodeURIComponent(message)}`}><MessageCircle />WhatsApp</a>}</div>
-            <label className="social-received"><input type="checkbox" disabled={!checked} checked={received} onChange={(event) => setReceivedFor(event.target.checked ? due.payNow : '')} /><span>I have received {rs(due.payNow)}</span></label>
+            <div className="social-paid">
+              <label htmlFor="social-paid">How much did they pay?</label>
+              <div><span aria-hidden="true">Rs.</span><input id="social-paid" inputMode="decimal" autoComplete="off" value={paid} placeholder="0" aria-invalid={Boolean(paidProblem)} aria-describedby="social-paid-result" onChange={(event) => setPaid(event.target.value.replace(/[^\d.]/g, ''))} />
+                <button type="button" disabled={!checked} onClick={() => setPaid(String(Number(due.payNow)))}>{rs(due.payNow)}</button></div>
+              <div id="social-paid-result" aria-live="polite">
+                {paidProblem ? <p className="past-error">{paidProblem}</p> : left === null ? <small>Check the money arrived, then type the amount.</small> : <>
+                  <p><span>Paid now</span><b>{rs(typed)}</b></p>
+                  <p><span>Courier collects</span><b>{rs(left)}</b></p>
+                  {left === 0 && paymentMethod === 'cod' ? <small>Paid in full, so it is saved as a full payment.</small> : short > 0 && <small>{rs(short)} less than you asked for. The courier collects it.</small>}
+                </>}
+              </div>
+            </div>
           </>}
           <button type="button" className="admin-primary past-save" disabled={Boolean(blocker) || save.isPending} onClick={() => save.mutate(false)}><Check />{save.isPending ? 'Saving…' : blocker || 'Create order'}</button>
           <button type="button" className="admin-secondary past-save" disabled={Boolean(blocker) || save.isPending} onClick={() => save.mutate(true)}><Truck />Create and book courier</button>

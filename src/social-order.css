@@ -20,8 +20,17 @@
 .social-due p:first-child b{font-size:17px}
 .social-message{display:flex;flex-wrap:wrap;gap:8px}
 .social-message>*{flex:1 1 auto;padding-inline:12px;justify-content:center;white-space:nowrap}
-.social-received{padding:12px;display:flex;align-items:center;gap:10px;border:1px solid var(--ink);background:#fff;font-size:13px;font-weight:700;cursor:pointer}
-.social-received input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--ink)}
+.social-paid{padding:14px;display:grid;gap:10px;border:1px solid var(--ink);background:#fff;font-size:13px}
+.social-paid>label{font-weight:700}
+.social-paid>div:nth-of-type(1){display:flex;align-items:center;border:1px solid var(--line)}
+.social-paid>div:nth-of-type(1):focus-within{border-color:var(--blue)}
+.social-paid>div:nth-of-type(1)>span{padding-left:12px;color:var(--muted)}
+.past-summary .social-paid #social-paid{flex:1;min-width:0;height:46px;padding:0 8px;border:0;outline:0;background:transparent;font-size:18px;font-weight:700}
+.social-paid button{flex:none;min-height:34px;margin-right:6px;padding:0 12px;border:1px solid var(--line);background:#f3f3ef;font-size:12.5px;font-weight:700}
+.social-paid button:hover:not(:disabled){border-color:var(--ink)}
+#social-paid-result{display:grid;gap:6px}
+#social-paid-result p:not(.past-error){display:flex;justify-content:space-between;gap:12px}
+#social-paid-result small{color:var(--muted);font-size:12px;line-height:1.4}
 .social-from>div{padding:14px 16px;display:grid;gap:4px;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
 .social-from small{color:var(--muted)}
 .social-from span{margin-top:6px;padding:10px 12px;background:#f3f3ef}

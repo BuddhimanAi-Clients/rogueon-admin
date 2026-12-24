@@ -53,7 +53,7 @@ Deployed on Vercel; `vercel.json` rewrites every path to `index.html`.
 | `/stock` | search all variants by name, category, colour, size or SKU; restock, recount from a shelf count; searchable inventory audit log |
 | `/purchasing` | warehouse purchasing: overview, purchase orders, suppliers, returns to factory, supplier payments |
 | `/purchasing/orders/new`, `/purchasing/orders/:id`, `/purchasing/orders/:id/edit` | raise an order with a colour × size grid; receive deliveries (good and faulty units), return to factory, record payments, close short, void a delivery |
-| `/orders/new` | new social order: an order agreed on Instagram, Facebook, WhatsApp, TikTok or by phone |
+| `/orders/new` | new social order: an order agreed on Instagram, Facebook, WhatsApp, TikTok or by phone; type what the customer paid and the rest goes to the courier |
 | `/orders`, `/orders/:id` | Website and social orders and PR parcels, payment proof check, status, refunds, Nepal Can Move booking |
 | `/courier-cash` | cash on delivery money Nepal Can Move has collected; tick it off when it reaches the bank |
 | `/payment-settings` | upload and activate the payment QR; COD advance % |
