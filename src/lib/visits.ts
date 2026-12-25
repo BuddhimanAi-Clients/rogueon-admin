@@ -14,21 +14,23 @@ export type VisitReport = {
   orders: Array<{ id: string; orderNumber: string; createdAt: string; value: number; paid: boolean; items: string[] }>
 }
 
-export type AudienceText = { title: string; intro: string; empty: string; from: string; visitors: string; note: string }
+export type AudienceText = { title: string; intro: string; empty: string; from: string; inSentence: string; visitors: string; note: string }
 export const AUDIENCES: Record<Audience, AudienceText> = {
   ads: {
     title: 'AD VISITS',
     intro: 'Who came to the website from your Facebook and Instagram ads, and what they did.',
     empty: 'No visits from an ad in this period.',
     from: 'From ads',
+    inSentence: 'from ads',
     visitors: 'ad visitors',
     note: 'An ad visit is someone who tapped an ad, or came back in the same browser within 7 days of tapping it. Orders placed in Instagram chat or in the shop are not counted here. Meta counts differently, so its own numbers will not match exactly.',
   },
   dm: {
-    title: 'INSTAGRAM DMS',
+    title: 'INSTAGRAM DM VISITS',
     intro: 'Who came to the website from the links in your Instagram messages, and what they did.',
     empty: 'No visits from a message link in this period.',
     from: 'From DMs',
+    inSentence: 'from DMs',
     visitors: 'DM visitors',
     note: 'Only the links rogueon.store/sale and rogueon.store/new are counted, from the moment someone opens one until they leave the website. If they come back later by themselves, or order by sending a screenshot in chat, it is not counted here. It cannot show which person tapped.',
   },
