@@ -44,6 +44,7 @@ Deployed on Vercel; `vercel.json` rewrites every path to `index.html`.
 | `/login` | sign in |
 | `/` | dashboard: Website vs POS sales (cash on delivery orders in full, with what is received and what is still to collect), cash with the courier, low stock |
 | `/reports` | business reports for any period (today, yesterday, 7 or 30 days, this or last month, this year, 12 months, custom): sales, profit, discounts, payments, best sellers, categories, buying and stock, cashiers, customers, what is running out or not selling, compared with the period before; Download Excel gives the full detail |
+| `/dm-visits` | the same figures for people who opened the links in our Instagram messages |
 | `/ad-visits` | website visits per day and how many came from Meta ads, how far ad visitors got (viewed, bag, checkout, ordered), products they viewed, their orders |
 | `/products`, `/products/:id` | products as boxes with variants grouped by colour (sizes show stock), filters by category and status, sort by name, warning when products share a name; detail: variants with price and cost (cost feeds profit in Reports), photos by colour, member-discount switch |
 | `/products/order` | drag live products into the order the Website shows them (all, or within a category); new products start on top, sold-out ones show last |
