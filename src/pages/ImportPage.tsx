@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { apiRequest } from '../lib/api'
 import { filesFromFolder, filesFromZip, parseImport, withImageType, type ParsedImport, type SheetRow, type SourceFile } from '../lib/import-files'
+import { dateTime } from '../lib/time'
 
 type Issue = { row: number | null; field: string; message: string }
 type Suggestion = { key: string; kind: 'category' | 'product' | 'colour'; value: string; suggestion: string; rows: number[] }
@@ -343,7 +344,7 @@ export function ImportPage() {
           <ul className="import-history">
             {history.data.map((run) => (
               <li key={run.id}>
-                <strong>{new Date(run.createdAt).toLocaleString()}</strong>
+                <strong>{dateTime(run.createdAt)}</strong>
                 <span>{run.actor?.name ?? 'Unknown'}</span>
                 <span>{run.summary.products?.new ?? 0} new products · {run.summary.variants?.new ?? 0} new variants · {run.summary.photosResult ? `${run.summary.photosResult.uploaded} photos${run.summary.photosResult.failed ? `, ${run.summary.photosResult.failed} failed` : ''}` : 'photos not finished'}</span>
               </li>

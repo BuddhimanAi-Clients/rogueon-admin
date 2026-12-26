@@ -14,7 +14,7 @@ function when(iso: string) {
   if (minutes < 1) return 'Just now'
   if (minutes < 60) return `${minutes} min ago`
   if (minutes < 12 * 60) return `${Math.floor(minutes / 60)} h ago`
-  return date.toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+  return date.toLocaleString('en-GB', { timeZone: 'Asia/Kathmandu', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true }).replace(/\b(am|pm)\b/, (half) => half.toUpperCase())
 }
 const isToday = (iso: string) => new Date(iso).toDateString() === new Date().toDateString()
 

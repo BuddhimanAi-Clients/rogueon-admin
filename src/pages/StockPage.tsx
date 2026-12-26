@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { apiRequest } from '../lib/api'
 import type { Category, InventoryLog, LowStockVariant, Paginated, Product, Variant } from '../types/admin'
 import { Select } from '../components/Select'
+import { dateTime } from '../lib/time'
 
 type Mode = 'restock' | 'recount'
 type Level = 'all' | 'low' | 'out'
@@ -176,7 +177,7 @@ export function StockPage() {
           <Photo src={item.image} />
           <div className="inv-variant"><strong>{item.name}</strong><p>{item.category && <em className="inv-category">{item.category}</em>}<span>{item.variant.color} · {item.variant.size}</span></p><small>{item.variant.sku}</small></div>
           <span className={`inv-change ${log.changeQty > 0 ? 'positive' : 'negative'}`}>{log.changeQty > 0 ? <ArrowUp /> : <ArrowDown />}{log.changeQty > 0 ? '+' : ''}{log.changeQty}</span>
-          <div className="inv-when"><strong>{reasonOf(log)}</strong><small>{log.source} · {new Date(log.createdAt).toLocaleString()}</small></div>
+          <div className="inv-when"><strong>{reasonOf(log)}</strong><small>{log.source} · {dateTime(log.createdAt)}</small></div>
           <div className="inv-actions">{current && <><button onClick={() => setAction({ item: current, mode: 'restock' })}><PackagePlus />Restock</button><button onClick={() => setAction({ item: current, mode: 'recount' })}><ClipboardCheck />Recount</button></>}</div>
         </article> })}
         <footer><span>Showing {Math.min(shown, entries.length)} of {entries.length}</span>{entries.length > shown && <button className="admin-secondary" onClick={() => setShown(shown + 50)}>Show more</button>}</footer>
