@@ -73,6 +73,13 @@
 .ncm-form>button{justify-self:stretch}
 .fulfilment-hint{margin:0;padding:0 16px 12px;font-size:12.5px;line-height:1.5}
 .manual-shipping{margin:0 16px 14px;border-top:1px solid var(--line);font-size:12.5px}.manual-shipping summary{padding:12px 0;cursor:pointer;color:var(--muted)}.manual-shipping .tracking-input,.manual-shipping .next-status{padding-left:0;padding-right:0}
+.ncm-ways{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--ink)}
+.ncm-ways button{border:0;background:#fff;padding:10px 8px;font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase}
+.ncm-ways button+button{border-left:1px solid var(--ink)}
+.ncm-ways button.active{background:var(--ink);color:#fff}
+.ncm-ways button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.ncm-link-hint{margin:0;font-size:12.5px;line-height:1.5;color:var(--muted)}
+.ncm-booking-tags{display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .ncm-warning{margin:0;padding:10px 12px;background:#fff0cf;color:#805400;font-size:12.5px;line-height:1.5}
 @media(max-width:760px){
 .order-item-list article>.item-placeholder{grid-column:1}
