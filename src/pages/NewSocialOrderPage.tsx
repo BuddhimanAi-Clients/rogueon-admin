@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Boxes, Check, Copy, MessageCircle, Minus, PackageX, Plus, Trash2, Truck } from 'lucide-react'
+import { ArrowLeft, Boxes, Check, Copy, MessageCircle, Minus, PackageX, Plus, Trash2, Truck, UserCheck } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { DeliveryAreaSelect } from '../components/DeliveryAreaSelect'
@@ -9,7 +9,9 @@ import { ProductSearch, type Product, type Variant } from '../components/Product
 import { ApiError, apiRequest } from '../lib/api'
 import { areaLabel, isNepalMobile, useDeliveryQuote } from '../lib/delivery'
 import { SOCIAL_SOURCES, SOURCE_LABELS, type SocialSource } from '../lib/order-source'
+import { findCustomers, nepalPhone } from '../lib/sale-customer'
 import { useDebounced } from '../lib/use-debounced'
+import { Select } from '../components/Select'
 import type { AdminOrder } from '../types/admin'
 import type { DeliveryType } from '../types/delivery'
 import '../past-sale.css'
@@ -24,6 +26,7 @@ type Preview = {
   delivery: { fee: string; deliveryType: DeliveryType; total: string; payNow: string; payCourier: string } | null
 }
 const EMPTY = { name: '', phone: '', address: '', email: '' }
+const NO_BIRTHDAY = { calendar: 'AD' as 'AD' | 'BS', date: '' }
 const rs = (value: number | string) => `Rs. ${Number(value).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
 
 /** An order agreed in a chat or on the phone, typed in by the Admin with the website's prices and payment rules. */
@@ -34,6 +37,7 @@ export function NewSocialOrderPage() {
   const [handle, setHandle] = useState('')
   const [lines, setLines] = useState<Line[]>([])
   const [customer, setCustomer] = useState(EMPTY)
+  const [birthday, setBirthday] = useState(NO_BIRTHDAY)
   const [branch, setBranch] = useState('')
   const [deliveryType, setDeliveryType] = useState<DeliveryType>('Door2Door')
   const [paymentMethod, setPaymentMethod] = useState<'cod' | 'qr'>('cod')
@@ -71,12 +75,21 @@ export function NewSocialOrderPage() {
     : paymentMethod === 'qr' && left! > 0 ? `${rs(left!)} is missing. If the courier should collect it, choose Cash on delivery.` : ''
   const phoneWrong = customer.phone.trim() !== '' && !isNepalMobile(customer.phone)
   const emailWrong = customer.email.trim() !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email.trim())
+  // Every order counts towards the membership of this phone number.
+  const mobile = useDebounced(nepalPhone(customer.phone), 300)
+  const known = useQuery({ queryKey: ['admin-customers', 'phone', mobile], enabled: Boolean(mobile), queryFn: async () => (await findCustomers(mobile!)).find((item) => item.normalizedPhone === mobile) ?? null })
+  const member = mobile && mobile === nepalPhone(customer.phone) ? known.data ?? null : null
+  const [birthYear, birthMonth, birthDay] = birthday.date.split('-').map(Number)
+  const askBirthday = !member?.birthDate
+  const birthdayTyped = askBirthday && birthday.date.trim() !== ''
+  const birthdayWrong = birthdayTyped && !(/^\d{4}-\d{1,2}-\d{1,2}$/.test(birthday.date.trim()) && birthMonth! >= 1 && birthMonth! <= 12 && birthDay! >= 1 && birthDay! <= 32)
   const blocker = !lines.length ? 'Add what they want'
     : customer.name.trim().length < 2 ? 'Enter the customer’s name'
     : !isNepalMobile(customer.phone) ? 'Enter a valid mobile number'
     : !branch ? 'Choose the delivery area'
     : customer.address.trim().length < 5 ? 'Enter the full address'
     : emailWrong ? 'Check the email address'
+    : birthdayWrong ? 'Check the date of birth'
     : preview.isError && settled === key ? preview.error.message
     : problems.length ? 'Not enough stock'
     : !checked || !due ? 'Checking…'
@@ -112,7 +125,7 @@ export function NewSocialOrderPage() {
       const { email, ...who } = customer
       const body = {
         ...order, source, sourceHandle: handle, bookNow,
-        customer: { ...who, ...(email.trim() ? { email: email.trim() } : {}) },
+        customer: { ...who, ...(email.trim() ? { email: email.trim() } : {}), ...(birthdayTyped ? { birthday: { dobCalendar: birthday.calendar, dob: { year: birthYear, month: birthMonth, day: birthDay } } } : {}) },
         staffNote: note, paymentReceived: true, expectedTotal: due!.total,
         // Only sent when it differs from what we asked for.
         ...(short !== 0 ? { amountReceived: typed } : {}),
@@ -174,11 +187,19 @@ export function NewSocialOrderPage() {
               <label><span>Name</span><input value={customer.name} maxLength={120} autoComplete="off" onChange={(event) => set({ name: event.target.value })} /></label>
               <label><span>Phone</span><input type="tel" inputMode="tel" value={customer.phone} maxLength={20} autoComplete="off" placeholder="98XXXXXXXX" aria-invalid={phoneWrong} onChange={(event) => set({ phone: event.target.value })} /></label>
             </div>
+            {member && <p className="past-hint" role="status"><UserCheck />{member.fullName} · {member.tierName ?? 'No tier yet'} · {rs(member.eligibleNetSpend)} this year</p>}
             <div className="social-field"><label htmlFor="social-area"><span>Delivery area</span><i hidden /></label><DeliveryAreaSelect id="social-area" value={branch} onChange={(next) => { setBranch(next); setDeliveryType('Door2Door') }} /></div>
             <label className="social-field"><span>Full address</span><textarea rows={2} value={customer.address} maxLength={500} placeholder="Street, house or a landmark near it" onChange={(event) => set({ address: event.target.value })} /></label>
             {branch && options.isError && <p className="past-error" role="alert">{options.error.message}</p>}
             {(options.data?.length ?? 0) > 1 && <div className="pr-types" role="radiogroup" aria-label="Delivery type">{options.data!.map((option) => <button type="button" role="radio" key={option.deliveryType} aria-checked={option.deliveryType === deliveryType} onClick={() => setDeliveryType(option.deliveryType)}>{option.deliveryType === 'Door2Branch' ? 'Branch pickup' : 'Home delivery'}<b>{rs(option.deliveryFee)}</b></button>)}</div>}
             <label className="social-field"><span>Email (optional, sends them a receipt)</span><input type="email" value={customer.email} maxLength={320} autoComplete="off" aria-invalid={emailWrong} onChange={(event) => set({ email: event.target.value })} /></label>
+            {askBirthday && <div className="past-two">
+              <label><span>Date of birth (optional)</span>{birthday.calendar === 'AD'
+                ? <input key="ad" type="date" value={birthday.date} max={new Date().toISOString().slice(0, 10)} onChange={(event) => setBirthday({ ...birthday, date: event.target.value })} />
+                : <input key="bs" value={birthday.date} maxLength={10} autoComplete="off" placeholder="2057-05-15" aria-invalid={birthdayWrong} onChange={(event) => setBirthday({ ...birthday, date: event.target.value })} />}</label>
+              <label><span>Birthday calendar</span><Select value={birthday.calendar} onChange={(event) => setBirthday({ calendar: event.target.value as 'AD' | 'BS', date: '' })}><option value="AD">AD (English)</option><option value="BS">BS (Nepali)</option></Select></label>
+            </div>}
+            <p className="past-hint">The order counts towards their membership by phone number.</p>
           </div>
         </section>
 
