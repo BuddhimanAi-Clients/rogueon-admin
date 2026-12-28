@@ -9,10 +9,26 @@ export type VisitReport = {
   visits: { total: number; ad: number }
   ad: { productViews: number; addToBag: number; checkout: number; orders: number; orderValue: number; paidOrders: number; paidValue: number }
   series: VisitDay[]
+  /** The campaign the figures are for, or null for all of them. */
+  campaign: string | null
+  /** Every campaign of the audience in the period; null is a visit whose ad is not known. */
+  campaigns: VisitCampaign[]
   sources: Array<{ source: VisitSource; visits: number }>
   products: Array<{ productId: string; name: string; category: string; views: number; bags: number; sold: number }>
   orders: Array<{ id: string; orderNumber: string; createdAt: string; value: number; paid: boolean; items: string[] }>
 }
+
+export type VisitCampaign = { campaign: string | null; visits: number; productViews: number; addToBag: number; checkout: number; orders: number; orderValue: number }
+
+/** Names for the `utm_campaign` tags on our ad and message links. A tag not listed here is shown as it is. */
+const CAMPAIGN_NAMES: Record<string, string> = {
+  'reign-hoodie': 'Hoodie video + products (22 Dec)',
+  'reign-catalog-dec': 'Reign video + products (28 Dec)',
+  'reign-carousel-dec': 'Reign carousel',
+  'dm-winback': 'rogueon.store/new link',
+  'dm-winback-sale': 'rogueon.store/sale link',
+}
+export const campaignName = (tag: string | null) => tag === null ? 'Ad not known' : CAMPAIGN_NAMES[tag] ?? tag
 
 export type AudienceText = { title: string; intro: string; empty: string; from: string; inSentence: string; visitors: string; note: string }
 export const AUDIENCES: Record<Audience, AudienceText> = {

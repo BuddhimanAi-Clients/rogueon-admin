@@ -7,7 +7,7 @@ import { PeriodPicker } from '../components/PeriodPicker'
 import { apiRequest } from '../lib/api'
 import { barPath, niceScale } from '../lib/chart'
 import { MAX_PERIOD_DAYS, count, daysBetween, formatDay, percent, presetRange, rs, shopToday } from '../lib/reports'
-import { AUDIENCES, SOURCE_LABELS, type Audience, type AudienceText, type VisitDay, type VisitReport } from '../lib/visits'
+import { AUDIENCES, SOURCE_LABELS, campaignName, type Audience, type AudienceText, type VisitDay, type VisitReport } from '../lib/visits'
 
 const moment = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kathmandu' })
 
@@ -16,16 +16,19 @@ export const DmVisitsPage = () => <VisitsPage key="dm" audience="dm" />
 
 /** One page for both: people from our ads, or from the links in our Instagram messages. */
 function VisitsPage({ audience }: { audience: Audience }) {
-  const text = AUDIENCES[audience]
   const [params, setParams] = useSearchParams()
+  const campaign = params.get('campaign') ?? ''
+  const all = AUDIENCES[audience]
+  const text: AudienceText = campaign ? { ...all, from: campaignName(campaign), inSentence: `from ${campaignName(campaign)}`, empty: `No visits from ${campaignName(campaign)} in this period.` } : all
+  const pick = (tag: string) => setParams((current) => { const next = new URLSearchParams(current); if (tag) next.set('campaign', tag); else next.delete('campaign'); return next }, { replace: true })
   const today = shopToday()
   const fallback = presetRange('7d', today)
   const from = params.get('from') ?? fallback.from
   const to = params.get('to') ?? fallback.to
   const valid = /^\d{4}-\d{2}-\d{2}$/.test(from) && /^\d{4}-\d{2}-\d{2}$/.test(to) && from <= to && daysBetween(from, to) <= MAX_PERIOD_DAYS
   const report = useQuery({
-    queryKey: ['admin-visits', audience, from, to],
-    queryFn: async () => (await apiRequest<{ data: VisitReport }>(`/api/v1/admin/visits?from=${from}&to=${to}${audience === 'dm' ? '&audience=dm' : ''}`)).data,
+    queryKey: ['admin-visits', audience, from, to, campaign],
+    queryFn: async () => (await apiRequest<{ data: VisitReport }>(`/api/v1/admin/visits?from=${from}&to=${to}${audience === 'dm' ? '&audience=dm' : ''}${campaign ? `&campaign=${encodeURIComponent(campaign)}` : ''}`)).data,
     enabled: valid,
     placeholderData: keepPreviousData,
     refetchInterval: 60_000,
@@ -34,11 +37,13 @@ function VisitsPage({ audience }: { audience: Audience }) {
 
   return <main className="admin-page reports-page">
     <header className="admin-page-head"><div><p>WEBSITE VISITORS</p><h1>{text.title}</h1><span>{text.intro}</span></div></header>
-    <PeriodPicker from={from} to={to} today={today} valid={valid} onChange={(range) => setParams(range, { replace: true })} />
+    <PeriodPicker from={from} to={to} today={today} valid={valid} onChange={(range) => setParams(campaign ? { ...range, campaign } : range, { replace: true })} />
     {!valid ? null : report.isPending ? <div className="admin-loading">Counting visits…</div> : !data ? <div className="admin-empty"><AlertTriangle /><h2>COULD NOT LOAD</h2><p>{report.error instanceof Error ? report.error.message : 'Try again.'}</p><button type="button" className="admin-secondary" onClick={() => report.refetch()}>Try again</button></div> : <div className={`report-body${report.isPlaceholderData ? ' stale' : ''}`} aria-busy={report.isPlaceholderData}>
+      {(data.campaigns.some((row) => row.campaign !== null) || campaign) && <CampaignPicker data={data} chosen={campaign} audience={audience} onPick={pick} />}
       {!data.visits.ad && <div className="report-empty-note"><Info /><p><strong>{text.empty}</strong> {audience === 'dm' ? 'When someone opens rogueon.store/sale or rogueon.store/new from a message, it shows here within a minute.' : data.firstVisit ? `Counting started on ${moment.format(new Date(data.firstVisit))}.` : 'Counting starts with the first visit to the website.'}</p></div>}
       {(audience === 'ads' || data.visits.ad > 0) && <>
         <Figures data={data} text={text} />
+        {!campaign && data.campaigns.length > 0 && <section className="report-card"><header><h2>{audience === 'dm' ? 'By link' : 'By ad'}</h2><span>Tap one to see only its visitors</span></header><Campaigns rows={data.campaigns} onPick={pick} /></section>}
         {audience === 'ads' ? <>
           <section className="report-card"><header><h2>Visits per day</h2><span>All website visits</span></header><VisitsChart days={data.series} text={text} /></section>
           <section className="report-grid two">
@@ -56,6 +61,27 @@ function VisitsPage({ audience }: { audience: Audience }) {
       <section className="report-card report-more"><Info /><p>{text.note}</p></section>
     </div>}
   </main>
+}
+
+function CampaignPicker({ data, chosen, audience, onPick }: { data: VisitReport; chosen: string; audience: Audience; onPick: (tag: string) => void }) {
+  const tags = data.campaigns.flatMap((row) => row.campaign === null ? [] : [row.campaign])
+  if (chosen && !tags.includes(chosen)) tags.push(chosen)
+  return <section className="report-periods" aria-label={audience === 'dm' ? 'Link' : 'Ad'}>
+    <div className="report-chips" role="group" aria-label={audience === 'dm' ? 'Show one link' : 'Show one ad'}>
+      <button type="button" className={chosen ? undefined : 'on'} aria-pressed={!chosen} onClick={() => onPick('')}>{audience === 'dm' ? 'All links' : 'All ads'}</button>
+      {tags.map((tag) => <button type="button" key={tag} className={chosen === tag ? 'on' : undefined} aria-pressed={chosen === tag} onClick={() => onPick(tag)}>{campaignName(tag)}</button>)}
+    </div>
+  </section>
+}
+
+function Campaigns({ rows, onPick }: { rows: VisitReport['campaigns']; onPick: (tag: string) => void }) {
+  return <div className="report-table-wrap"><table className="report-table visit-table">
+    <thead><tr><th>Campaign</th><th className="num">Visits</th><th className="num">Viewed a product</th><th className="num">Added to bag</th><th className="num">Checkout</th><th className="num">Orders</th><th className="num">Order value</th></tr></thead>
+    <tbody>{rows.map((row) => <tr key={row.campaign ?? ''}>
+      <td>{row.campaign === null ? <>{campaignName(null)}<small>Came back from an ad, before ads were told apart</small></> : <><button type="button" className="link-button" onClick={() => onPick(row.campaign!)}>{campaignName(row.campaign)}</button><small>{row.campaign}</small></>}</td>
+      <td className="num">{count(row.visits)}</td><td className="num">{count(row.productViews)}</td><td className="num">{count(row.addToBag)}</td><td className="num">{count(row.checkout)}</td><td className="num">{count(row.orders)}</td><td className="num">{rs(row.orderValue)}</td>
+    </tr>)}</tbody>
+  </table></div>
 }
 
 const share = (part: number, whole: number) => (whole ? `${percent(part / whole)} of these visits` : 'No visits yet')
