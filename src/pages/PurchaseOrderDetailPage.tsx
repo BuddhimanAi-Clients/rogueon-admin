@@ -7,7 +7,7 @@ import { toast } from 'sonner'
 import { Img } from '../components/Img'
 import { apiRequest } from '../lib/api'
 import { ApiError } from '../lib/api'
-import { API, KEYS, METHOD_LABEL, REASON_LABEL, RESOLUTION_LABEL, RESOLUTION_STYLE, STATUS_LABEL, STATUS_STYLE, bySize, day, getOrder, npr, todayIso } from '../lib/purchasing'
+import { API, KEYS, METHOD_LABEL, REASON_LABEL, RESOLUTION_LABEL, RESOLUTION_STYLE, STATUS_LABEL, STATUS_STYLE, bySize, day, getOrder, npr, orderValue, todayIso } from '../lib/purchasing'
 import type { OrderDetail, OrderLine, OrderReturn, ReturnReason, ReturnSource } from '../lib/purchasing'
 import { Modal, PaymentDialog, Progress, ResolutionDialog } from './PurchasingPage'
 import '../purchasing.css'
@@ -42,6 +42,9 @@ export function PurchaseOrderDetailPage() {
   const { totals } = data
   const lines = [...data.items].sort((a, b) => a.variant.product.name.localeCompare(b.variant.product.name) || a.variant.color.localeCompare(b.variant.color) || bySize(a.variant.size, b.variant.size))
   const delivered = totals.acceptedQty + totals.rejectedQty > 0
+
+  // With goods in and no cost entered, only a part of what is owed is known.
+  const balanceUnknown = Boolean(data.costMissing) && Number(data.balance) <= 0
 
   return <main className="admin-page po-detail">
     <Link className="admin-back" to="/purchasing?tab=orders"><ArrowLeft />Purchase orders</Link>
@@ -80,11 +83,11 @@ export function PurchaseOrderDetailPage() {
       <article className="metric-primary"><div>Received</div><strong>{totals.acceptedQty}<small> / {totals.orderedQty}</small></strong><Progress order={data} /></article>
       <article><div>Still to come</div><strong>{totals.outstandingQty}</strong><small>{totals.overQty > 0 ? `${totals.overQty} extra delivered` : open ? 'units owed by the factory' : 'units'}</small></article>
       <article><div>Faulty</div><strong>{totals.rejectedQty + totals.returnedFromStockQty}</strong><small>{totals.rejectedQty} rejected at delivery · {totals.returnedFromStockQty} returned from stock</small></article>
-      <article><div>Balance</div><strong className={Number(data.balance) > 0 ? 'po-owe' : Number(data.balance) < 0 ? 'po-credit' : ''}>{npr(Math.abs(Number(data.balance)))}</strong><small>{Number(data.balance) < 0 ? 'credit with supplier' : 'owed'} · billed {npr(totals.billed)} · paid {npr(data.paid)}</small></article>
+      <article><div>Balance</div><strong className={balanceUnknown ? '' : Number(data.balance) > 0 ? 'po-owe' : Number(data.balance) < 0 ? 'po-credit' : ''}>{balanceUnknown ? '—' : npr(Math.abs(Number(data.balance)))}</strong><small>{data.costMissing ? 'unit cost not added' : Number(data.balance) < 0 ? 'credit with supplier' : 'owed'} · billed {npr(totals.billed)} · paid {npr(data.paid)}</small></article>
     </div>
 
     <section className="admin-panel">
-      <header><div><p>{data.items.length} LINES</p><h2>Items</h2></div><span>Goods {npr(totals.goodsValue)}{Number(totals.extraCosts) > 0 && ` + extra ${npr(totals.extraCosts)}`} = <b>{npr(totals.orderValue)}</b></span></header>
+      <header><div><p>{data.items.length} LINES</p><h2>Items</h2></div><span>{totals.unpricedQty ? <b>{orderValue(totals)}</b> : <>Goods {npr(totals.goodsValue)}{Number(totals.extraCosts) > 0 && ` + extra ${npr(totals.extraCosts)}`} = <b>{npr(totals.orderValue)}</b></>}</span></header>
       <div className="po-items">
         <div className="po-items-head"><span>Item</span><span>Unit cost</span><span>Ordered</span><span>Accepted</span><span>Rejected</span><span>To come</span></div>
         {lines.map((line) => <LineRow key={line.id} line={line} />)}
@@ -147,7 +150,7 @@ function LineRow({ line }: { line: OrderLine }) {
       <span className="inv-photo">{line.variant.imageUrl ? <Img size="thumb" src={line.variant.imageUrl} alt="" loading="lazy" /> : <Boxes />}</span>
       <div><strong>{line.variant.product.name}</strong><small>{line.variant.color} · {line.variant.size} · {line.variant.sku}{line.variant.archivedAt && ' · removed from catalogue'}</small><small>{line.variant.stockQty} in stock now</small></div>
     </div>
-    <span data-label="Unit cost">{npr(line.unitCost)}{line.landedUnitCost !== line.unitCost && <small>landed {npr(line.landedUnitCost)}</small>}</span>
+    <span data-label="Unit cost">{line.unitCost === null ? <small>Not added</small> : npr(line.unitCost)}{line.landedUnitCost !== null && line.landedUnitCost !== line.unitCost && <small>landed {npr(line.landedUnitCost)}</small>}</span>
     <span data-label="Ordered">{line.orderedQty}</span>
     <span data-label="Accepted"><b>{line.acceptedQty}</b>{line.overQty > 0 && <small className="po-bad">+{line.overQty} extra</small>}</span>
     <span data-label="Rejected">{line.rejectedQty + line.returnedFromStockQty || '—'}{line.heldRejectedQty > 0 && <small className="po-bad">{line.heldRejectedQty} to send back</small>}</span>

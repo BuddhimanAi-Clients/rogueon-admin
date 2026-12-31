@@ -11,7 +11,7 @@ export type ReportOverview = {
     transactions: number; averageOrder: number; unitsPerTransaction: number; averagePerDay: number; shippingCharged: number; costCoverage: number | null; salesWithoutCost: number
     discounts: { offers: number; member: number; manual: number; total: number }
     giveaways: { tickets: number; units: number; retailValue: number; cost: number; deliveryFee?: number }
-    purchases: { units: number; rejected: number; value: number; paidToSuppliers: number }
+    purchases: { units: number; rejected: number; value: number; paidToSuppliers: number; unitsWithoutCost?: number }
     stock: { units: number; retailValue: number; costValue: number; unitsWithoutCost: number }
     refunds: { count: number; amount: number }
     cancelled: { count: number; value: number }

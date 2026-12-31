@@ -8,6 +8,7 @@ import { Img } from '../components/Img'
 import { apiRequest } from '../lib/api'
 import { API, KEYS, bySize, getOrder, getSuppliers, npr, todayIso } from '../lib/purchasing'
 import type { CatalogProduct, OrderDetail } from '../lib/purchasing'
+import { NewProductForm } from './NewPurchaseProduct'
 import { SupplierDialog } from './PurchasingPage'
 import '../purchasing.css'
 import { Select } from '../components/Select'
@@ -41,7 +42,7 @@ function OrderForm({ existing }: { existing?: OrderDetail }) {
   const [notes, setNotes] = useState(existing?.notes ?? '')
   const [lines, setLines] = useState<Line[]>(() => (existing?.items ?? []).map((item) => ({
     variantId: item.variantId, productId: item.variant.product.id, productName: item.variant.product.name, sku: item.variant.sku, size: item.variant.size, color: item.variant.color,
-    imageUrl: item.variant.imageUrl, qty: String(item.orderedQty), unitCost: String(Number(item.unitCost)), locked: item.acceptedQty + item.rejectedQty + item.returnedFromStockQty > 0,
+    imageUrl: item.variant.imageUrl, qty: String(item.orderedQty), unitCost: item.unitCost === null ? '' : String(Number(item.unitCost)), locked: item.acceptedQty + item.rejectedQty + item.returnedFromStockQty > 0,
   })))
   const [picking, setPicking] = useState(false)
   const [addingSupplier, setAddingSupplier] = useState(false)
@@ -56,12 +57,13 @@ function OrderForm({ existing }: { existing?: OrderDetail }) {
   const number = (value: string) => (value.trim() === '' ? 0 : Number(value))
   const goods = lines.reduce((sum, line) => sum + number(line.qty) * number(line.unitCost), 0)
   const extras = number(freightCost) + number(dutyCost) + number(otherCost)
+  const unpriced = lines.some((line) => line.unitCost.trim() === '')
   const units = lines.reduce((sum, line) => sum + number(line.qty), 0)
   const problems = [
     !supplierId && 'Choose a supplier',
     lines.length === 0 && 'Add at least one product',
     lines.some((line) => !Number.isInteger(number(line.qty)) || number(line.qty) < 1) && 'Every line needs a quantity of 1 or more (remove lines you do not want)',
-    lines.some((line) => line.unitCost.trim() === '' || !(number(line.unitCost) >= 0)) && 'Every line needs a unit cost',
+    lines.some((line) => !(number(line.unitCost) >= 0)) && 'Unit cost cannot be negative',
     [freightCost, dutyCost, otherCost].some((value) => !(number(value) >= 0)) && 'Extra costs cannot be negative',
     expectedDate && expectedDate < orderDate && 'The expected date is before the order date',
   ].filter(Boolean) as string[]
@@ -71,7 +73,7 @@ function OrderForm({ existing }: { existing?: OrderDetail }) {
       const body = JSON.stringify({
         supplierId, supplierReference, orderDate, expectedDate: expectedDate || null,
         freightCost: number(freightCost), dutyCost: number(dutyCost), otherCost: number(otherCost), notes, place,
-        items: lines.map((line) => ({ variantId: line.variantId, orderedQty: number(line.qty), unitCost: number(line.unitCost) })),
+        items: lines.map((line) => ({ variantId: line.variantId, orderedQty: number(line.qty), unitCost: line.unitCost.trim() === '' ? null : number(line.unitCost) })),
       })
       const path = existing ? `${API}/orders/${existing.id}` : `${API}/orders`
       return (await apiRequest<{ data: OrderDetail }>(path, { method: existing ? 'PUT' : 'POST', body })).data
@@ -137,8 +139,8 @@ function OrderForm({ existing }: { existing?: OrderDetail }) {
             return <article key={first.productId} className="po-group">
               <header>
                 <span className="inv-photo">{first.imageUrl ? <Img size="thumb" src={first.imageUrl} alt="" /> : <Boxes />}</span>
-                <div><h3>{first.productName}</h3><small>{group.reduce((sum, line) => sum + number(line.qty), 0)} units · {npr(subtotal)}</small></div>
-                <label className="po-cost-all"><span>Unit cost for all</span><input type="number" min="0" step="0.01" inputMode="decimal" value={sameCost ? first.unitCost : ''} placeholder={sameCost ? '' : 'mixed'} onChange={(event) => group.forEach((line) => update(line.variantId, { unitCost: event.target.value }))} /></label>
+                <div><h3>{first.productName}</h3><small>{group.reduce((sum, line) => sum + number(line.qty), 0)} units{subtotal > 0 && ` · ${npr(subtotal)}`}</small></div>
+                <label className="po-cost-all"><span>Unit cost for all <em className="po-optional">optional</em></span><input type="number" min="0" step="0.01" inputMode="decimal" value={sameCost ? first.unitCost : ''} placeholder={sameCost ? 'Add later' : 'mixed'} onChange={(event) => group.forEach((line) => update(line.variantId, { unitCost: event.target.value }))} /></label>
                 {!group.some((line) => line.locked) && <button type="button" className="po-icon" aria-label={`Remove ${first.productName}`} onClick={() => remove(group.map((line) => line.variantId))}><Trash2 /></button>}
               </header>
               <div className="po-line-table">
@@ -147,8 +149,8 @@ function OrderForm({ existing }: { existing?: OrderDetail }) {
                   <strong>{line.color} · {line.size}</strong>
                   <small>{line.sku}</small>
                   <label className="po-rc"><i>Qty</i><input aria-label={`Quantity of ${line.sku}`} type="number" min="1" step="1" inputMode="numeric" value={line.qty} onChange={(event) => update(line.variantId, { qty: event.target.value })} /></label>
-                  <label className="po-rc"><i>Unit cost</i><input aria-label={`Unit cost of ${line.sku}`} type="number" min="0" step="0.01" inputMode="decimal" value={line.unitCost} onChange={(event) => update(line.variantId, { unitCost: event.target.value })} /></label>
-                  <b className="po-rc"><i>Total</i>{npr(number(line.qty) * number(line.unitCost))}</b>
+                  <label className="po-rc"><i>Unit cost</i><input aria-label={`Unit cost of ${line.sku}`} type="number" min="0" step="0.01" inputMode="decimal" value={line.unitCost} placeholder="Add later" onChange={(event) => update(line.variantId, { unitCost: event.target.value })} /></label>
+                  <b className="po-rc"><i>Total</i>{line.unitCost.trim() === '' ? '—' : npr(number(line.qty) * number(line.unitCost))}</b>
                   {line.locked ? <small title="Goods arrived for this line">received</small> : <button type="button" className="po-icon" aria-label={`Remove ${line.sku}`} onClick={() => remove([line.variantId])}><X /></button>}
                 </div>)}
               </div>
@@ -167,7 +169,7 @@ function OrderForm({ existing }: { existing?: OrderDetail }) {
       </section>
 
       <footer className="po-savebar">
-        <div className="po-total"><span>{units} units</span><span>Goods {npr(goods)}</span>{extras > 0 && <span>Extra {npr(extras)}</span>}<strong>{npr(goods + extras)}</strong></div>
+        <div className="po-total"><span>{units} units</span>{(goods > 0 || !unpriced) && <span>Goods {npr(goods)}</span>}{extras > 0 && <span>Extra {npr(extras)}</span>}{lines.length > 0 && unpriced && <span>Unit cost can be added later</span>}{(goods + extras > 0 || !unpriced) && <strong>{npr(goods + extras)}</strong>}</div>
         {problems.length > 0 && <small className="po-problem">{problems[0]}</small>}
         <div>
           {isDraft && <button type="submit" className="admin-secondary" disabled={problems.length > 0 || save.isPending}>Save as draft</button>}
@@ -187,19 +189,21 @@ function ProductPicker({ onClose, onAdd }: { onClose: () => void; onAdd: (produc
   const [search, setSearch] = useState('')
   const [debounced, setDebounced] = useState('')
   const [product, setProduct] = useState<CatalogProduct | null>(null)
+  const [creating, setCreating] = useState(false)
   useEffect(() => { const timer = setTimeout(() => setDebounced(search.trim()), 250); return () => clearTimeout(timer) }, [search])
   const results = useQuery({ queryKey: ['purchasing', 'catalog', debounced], queryFn: async () => (await apiRequest<{ data: CatalogProduct[] }>(`${API}/catalog?search=${encodeURIComponent(debounced)}`)).data })
 
   return <div className="admin-modal-backdrop" onKeyDown={(event) => { if (event.key === 'Escape') onClose() }}>
     <section className="admin-modal po-picker" role="dialog" aria-modal="true" aria-labelledby="picker-title">
-      <header><div><p>ADD TO ORDER</p><h2 id="picker-title">{product ? product.name : 'Choose a product'}</h2></div><button aria-label="Close" onClick={onClose}><X /></button></header>
+      <header><div><p>ADD TO ORDER</p><h2 id="picker-title">{product ? product.name : creating ? 'New product' : 'Choose a product'}</h2></div><button aria-label="Close" onClick={onClose}><X /></button></header>
       {product ? <SizeGrid product={product} onBack={() => setProduct(null)} onAdd={onAdd} />
+        : creating ? <NewProductForm name={search.trim()} onBack={() => setCreating(false)} onCreated={(created) => { setCreating(false); setProduct(created) }} />
         : <div className="po-picker-body">
           <label className="inv-search"><Search /><input autoFocus type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search product name, category or SKU" aria-label="Search products" /></label>
-          <p className="po-hint">New style not in the list? Create it under Products first (a draft is fine), then add it here.</p>
+          <button type="button" className="admin-secondary po-new-product" onClick={() => setCreating(true)}><Plus />New product or drop</button>
           {results.isPending ? <div className="admin-loading">Searching…</div>
             : results.isError ? <div className="admin-empty compact"><p>{results.error.message}</p></div>
-            : results.data.length === 0 ? <div className="admin-empty compact"><Boxes /><p>No product matches “{debounced}”.</p></div>
+            : results.data.length === 0 ? <div className="admin-empty compact"><Boxes /><p>{debounced ? `No product matches “${debounced}”.` : 'No products yet.'} Use “New product or drop” above to add it.</p></div>
             : <div className="po-results">{results.data.map((item) => <button key={item.id} type="button" onClick={() => setProduct(item)}>
               <span className="inv-photo">{item.imageUrl ? <Img size="thumb" src={item.imageUrl} alt="" /> : <Boxes />}</span>
               <span><strong>{item.name}</strong><small>{item.category} · {item.variants.length} variants{item.status === 'draft' ? ' · draft' : ''}</small></span>
@@ -225,7 +229,7 @@ function SizeGrid({ product, onBack, onAdd }: { product: CatalogProduct; onBack:
     <div className="po-grid-tools">
       <label><span>Same quantity in every box</span><input type="number" min="0" value={fill} onChange={(event) => setFill(event.target.value)} /></label>
       <button type="button" className="admin-secondary" disabled={!fill} onClick={() => product.variants.forEach((variant) => set(variant.id, fill))}>Fill all</button>
-      <label><span>Unit cost (Rs.)</span><input type="number" min="0" step="0.01" value={cost} onChange={(event) => setCost(event.target.value)} placeholder={lastCosts.length > 1 ? 'varies' : ''} /></label>
+      <label><span>Unit cost (Rs.) <em className="po-optional">optional</em></span><input type="number" min="0" step="0.01" value={cost} onChange={(event) => setCost(event.target.value)} placeholder={lastCosts.length > 1 ? 'varies' : 'Add later'} /></label>
     </div>
     <div className="po-grid-scroll">
       <table className="po-grid">

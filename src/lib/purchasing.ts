@@ -10,12 +10,14 @@ export type PaymentMethod = 'cash' | 'bank_transfer' | 'qr' | 'cheque' | 'other'
 
 export type Supplier = {
   id: string; name: string; contactPerson: string | null; phone: string | null; email: string | null; address: string | null; notes: string | null; isActive: boolean
-  orderCount?: number; openOrderCount?: number; billed?: string; paid?: string; balance?: string
+  orderCount?: number; openOrderCount?: number; billed?: string; paid?: string; balance?: string; costMissing?: boolean
 }
 
 export type Totals = {
   orderedQty: number; acceptedQty: number; rejectedQty: number; heldRejectedQty: number; returnedFromStockQty: number; outstandingQty: number; overQty: number
   goodsValue: string; extraCosts: string; orderValue: string; billed: string
+  /** Ordered units with no cost entered yet. Missing until the server is updated. */
+  unpricedQty?: number
 }
 
 export type OrderSummary = {
@@ -24,7 +26,7 @@ export type OrderSummary = {
 }
 
 export type OrderLine = {
-  id: string; variantId: string; unitCost: string; landedUnitCost: string
+  id: string; variantId: string; unitCost: string | null; landedUnitCost: string | null
   orderedQty: number; acceptedQty: number; rejectedQty: number; heldRejectedQty: number; returnedFromStockQty: number; outstandingQty: number; overQty: number
   variant: { id: string; sku: string; size: string; color: string; price: string; stockQty: number; archivedAt: string | null; imageUrl: string | null; product: { id: string; name: string; status: string } }
 }
@@ -37,8 +39,8 @@ export type Receipt = {
 }
 export type OrderReturn = {
   id: string; returnNumber: string; source: ReturnSource; reason: ReturnReason; resolution: Resolution; returnedAt: string; notes: string | null
-  resolutionNote: string | null; cancelledAt: string | null; value: string
-  items: Array<{ id: string; qty: number; unitCost: string; purchaseOrderItemId: string | null; line: LineRef }>
+  resolutionNote: string | null; cancelledAt: string | null; value: string | null
+  items: Array<{ id: string; qty: number; unitCost: string | null; purchaseOrderItemId: string | null; line: LineRef }>
 }
 export type Payment = {
   id: string; supplierId: string; purchaseOrderId: string | null; kind: 'payment' | 'refund'; amount: string; method: PaymentMethod; paidAt: string
@@ -47,13 +49,13 @@ export type Payment = {
 
 export type OrderDetail = OrderSummary & {
   supplier: Supplier; freightCost: string; dutyCost: string; otherCost: string; notes: string | null; createdBy: { id: string; name: string } | null
-  placedAt: string | null; closedAt: string | null; closeReason: string | null; cancelledAt: string | null; paid: string; balance: string
+  placedAt: string | null; closedAt: string | null; closeReason: string | null; cancelledAt: string | null; paid: string; balance: string; costMissing?: boolean
   items: OrderLine[]; receipts: Receipt[]; returns: OrderReturn[]; payments: Payment[]
 }
 
 export type ReturnRow = Omit<OrderReturn, 'items'> & {
   supplier: { id: string; name: string }; purchaseOrder: { id: string; poNumber: string } | null
-  items: Array<{ id: string; qty: number; unitCost: string; purchaseOrderItemId: string | null; variant: { id: string; sku: string; size: string; color: string; imageUrl: string | null; product: { id: string; name: string } } }>
+  items: Array<{ id: string; qty: number; unitCost: string | null; purchaseOrderItemId: string | null; variant: { id: string; sku: string; size: string; color: string; imageUrl: string | null; product: { id: string; name: string } } }>
 }
 
 export type CatalogVariant = { id: string; sku: string; size: string; color: string; price: string; stockQty: number; imageUrl: string | null; lastUnitCost: string | null }
@@ -62,8 +64,8 @@ export type CatalogProduct = { id: string; name: string; status: string; categor
 export type Overview = {
   year: number; purchasedThisYear: string; unitsReceivedThisYear: number; months: Array<{ month: number; value: string; units: number }>
   openOrders: number; draftOrders: number; unitsOnOrder: number; valueOnOrder: string; overdueOrders: OrderSummary[]
-  owedToSuppliers: string; creditWithSuppliers: string; rejectedAwaitingReturn: number; pendingReturns: number
-  suppliers: Array<{ id: string; name: string; isActive: boolean; orders: number; unitsDelivered: number; faultyUnits: number; defectRate: number | null; averageLeadDays: number | null; balance: string }>
+  owedToSuppliers: string; creditWithSuppliers: string; rejectedAwaitingReturn: number; pendingReturns: number; costMissing?: boolean
+  suppliers: Array<{ id: string; name: string; isActive: boolean; orders: number; unitsDelivered: number; faultyUnits: number; defectRate: number | null; averageLeadDays: number | null; balance: string; costMissing?: boolean }>
 }
 
 export const STATUS_LABEL: Record<OrderStatus, string> = {
@@ -89,6 +91,11 @@ export const METHOD_LABEL: Record<PaymentMethod, string> = { cash: 'Cash', bank_
 
 const rupees = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 })
 export const npr = (value: string | number | null | undefined) => `Rs. ${rupees.format(Number(value ?? 0))}`
+/** An order's value, saying so when some costs are not entered instead of showing a wrong total. */
+export const orderValue = (totals: Totals) => {
+  if (!totals.unpricedQty) return npr(totals.orderValue)
+  return Number(totals.orderValue) > 0 ? `${npr(totals.orderValue)} + cost not added` : 'Cost not added'
+}
 /** Dates read in Nepal time wherever the admin's computer is. Plain yyyy-mm-dd dates are calendar days and are not shifted. */
 export const day = (value: string | null | undefined) => {
   if (!value) return '—'

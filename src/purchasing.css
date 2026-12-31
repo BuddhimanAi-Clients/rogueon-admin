@@ -111,7 +111,7 @@
 .po-group>header>div{flex:1;min-width:0}
 .po-group h3{margin:0;font:800 18px 'Barlow Condensed',sans-serif;text-transform:uppercase}
 .po-group header small{font-size:12px;color:var(--muted)}
-.po-cost-all{display:flex;flex-direction:column;gap:4px;width:140px}
+.po-cost-all{display:flex;flex-direction:column;gap:4px;width:190px}
 .po-cost-all span{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)}
 .po-cost-all input,.po-line input,.po-grid input,.po-grid-tools input,.po-receive-table input,.po-return-lines input{width:100%;border:1px solid var(--line);background:#fff;padding:8px;font-size:12.5px;outline:none}
 .po-cost-all input:focus,.po-line input:focus,.po-grid input:focus,.po-receive-table input:focus{border-color:var(--blue)}
@@ -279,3 +279,9 @@
   .purchasing .admin-head-actions>*,.po-detail .admin-head-actions>*{justify-content:center;width:100%;min-width:0}
   .purchasing .admin-head-actions>.admin-primary,.po-detail .admin-head-actions>.admin-primary{grid-column:1/-1;order:-1}
 }
+
+/* New product inside the picker */
+.po-new-product{align-self:flex-start}
+.po-size-field{border:0;margin:0;padding:0;min-width:0}
+.po-size-field legend{padding:0;margin-bottom:7px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.8px}
+.po-picker .po-new-form{padding:0}

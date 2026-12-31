@@ -197,7 +197,7 @@ function CategoriesTable({ rows }: { rows: ReportOverview['categories'] }) {
 function BuyingStock({ data }: { data: ReportOverview }) {
   const { purchases, stock } = data.summary
   return <dl className="report-facts">
-    <div><dt><Truck aria-hidden="true" />Received from factory</dt><dd><b>{count(purchases.units)} pieces</b>{(purchases.value > 0 || purchases.rejected > 0) && <small className="plain">{[purchases.value ? `${rs(purchases.value)} landed cost` : '', purchases.rejected ? `${purchases.rejected} rejected` : ''].filter(Boolean).join(' · ')}</small>}</dd></div>
+    <div><dt><Truck aria-hidden="true" />Received from factory</dt><dd><b>{count(purchases.units)} pieces</b>{(purchases.value > 0 || purchases.rejected > 0 || Boolean(purchases.unitsWithoutCost)) && <small className="plain">{[purchases.value ? `${rs(purchases.value)} landed cost` : '', purchases.unitsWithoutCost ? `${purchases.unitsWithoutCost} with no cost added` : '', purchases.rejected ? `${purchases.rejected} rejected` : ''].filter(Boolean).join(' · ')}</small>}</dd></div>
     <div><dt><Wallet aria-hidden="true" />Paid to suppliers</dt><dd><b>{rs(purchases.paidToSuppliers)}</b></dd></div>
     <div><dt>Pieces in stock now</dt><dd><b>{count(stock.units)}</b></dd></div>
     <div><dt>Stock value at selling price</dt><dd><b>{rs(stock.retailValue)}</b></dd></div>

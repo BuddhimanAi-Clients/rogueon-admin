@@ -7,7 +7,7 @@ import { toast } from 'sonner'
 import { Img } from '../components/Img'
 import { apiRequest } from '../lib/api'
 import {
-  API, KEYS, METHOD_LABEL, REASON_LABEL, RESOLUTION_HELP, RESOLUTION_LABEL, RESOLUTION_STYLE, STATUS_LABEL, STATUS_STYLE, bySize, day, getSuppliers, npr, todayIso,
+  API, KEYS, METHOD_LABEL, REASON_LABEL, RESOLUTION_HELP, RESOLUTION_LABEL, RESOLUTION_STYLE, orderValue, STATUS_LABEL, STATUS_STYLE, bySize, day, getSuppliers, npr, todayIso,
 } from '../lib/purchasing'
 import type { CatalogProduct, OrderSummary, Overview, Payment, PaymentMethod, Resolution, ReturnReason, ReturnRow, Supplier } from '../lib/purchasing'
 import type { Paginated } from '../types/admin'
@@ -63,7 +63,7 @@ function OverviewTab({ go }: { go: (tab: Tab, extra?: Record<string, string>) =>
     <div className="metric-grid">
       <article className="metric-primary"><div><Truck />Bought in {data.year}</div><strong>{npr(data.purchasedThisYear)}</strong><small>{data.unitsReceivedThisYear.toLocaleString()} units accepted into stock</small></article>
       <article><div><ClipboardList />On order</div><strong>{data.unitsOnOrder.toLocaleString()}</strong><small>units still to come on {data.openOrders} open order{data.openOrders === 1 ? '' : 's'} · {npr(data.valueOnOrder)}</small></article>
-      <article><div><Wallet />Owed to suppliers</div><strong>{npr(data.owedToSuppliers)}</strong><small>{Number(data.creditWithSuppliers) > 0 ? `Suppliers owe you ${npr(data.creditWithSuppliers)}` : 'Goods received less payments'}</small></article>
+      <article><div><Wallet />Owed to suppliers</div><strong>{npr(data.owedToSuppliers)}</strong><small>{Number(data.creditWithSuppliers) > 0 ? `Suppliers owe you ${npr(data.creditWithSuppliers)}` : 'Goods received less payments'}{data.costMissing && ' · some goods have no cost yet'}</small></article>
       <article><div><Undo2 />Faulty stock</div><strong>{data.rejectedAwaitingReturn.toLocaleString()}</strong><small>rejected units waiting to go back · {data.pendingReturns} return{data.pendingReturns === 1 ? '' : 's'} awaiting the factory</small></article>
     </div>
     <div className="po-overview">
@@ -90,15 +90,16 @@ function OverviewTab({ go }: { go: (tab: Tab, extra?: Record<string, string>) =>
             <span data-label="Delivered">{row.unitsDelivered.toLocaleString()}</span>
             <span data-label="Faulty" className={row.defectRate !== null && row.defectRate >= 5 ? 'po-bad' : ''}>{row.faultyUnits} {row.defectRate !== null && `(${row.defectRate}%)`}</span>
             <span data-label="Lead time">{row.averageLeadDays === null ? '—' : `${row.averageLeadDays} day${row.averageLeadDays === 1 ? '' : 's'}`}</span>
-            <span data-label="Balance"><Balance value={row.balance} /></span>
+            <span data-label="Balance"><Balance value={row.balance} costMissing={row.costMissing} /></span>
           </article>)}
         </div>}
     </section>
   </>
 }
 
-function Balance({ value }: { value: string | undefined }) {
+function Balance({ value, costMissing }: { value: string | undefined; costMissing?: boolean }) {
   const amount = Number(value ?? 0)
+  if (costMissing) return amount > 0 ? <strong className="po-owe">{npr(amount)} owed + cost not added</strong> : <span>Cost not added</span>
   if (amount === 0) return <span>Settled</span>
   return amount > 0 ? <strong className="po-owe">{npr(amount)} owed</strong> : <strong className="po-credit">{npr(-amount)} credit</strong>
 }
@@ -137,7 +138,7 @@ function OrdersTab() {
             <span data-label="Supplier">{order.supplier.name}</span>
             <span data-label="Ordered">{order.totals.orderedQty} units<small>{order.lineCount} line{order.lineCount === 1 ? '' : 's'}</small></span>
             <span data-label="Received"><Progress order={order} /></span>
-            <span data-label="Value">{npr(order.totals.orderValue)}</span>
+            <span data-label="Value">{orderValue(order.totals)}</span>
             <span className="po-status-cell"><em className={`admin-status ${STATUS_STYLE[order.status]}`}>{STATUS_LABEL[order.status]}</em>{order.overdue && <em className="admin-status cancelled">Late</em>}</span>
           </Link>)}
         </div>
@@ -173,7 +174,7 @@ function SuppliersTab({ go, onNew }: { go: (tab: Tab, extra?: Record<string, str
             <div><dt>Orders</dt><dd>{supplier.orderCount}{supplier.openOrderCount ? ` (${supplier.openOrderCount} open)` : ''}</dd></div>
             <div><dt>Goods billed</dt><dd>{npr(supplier.billed)}</dd></div>
             <div><dt>Paid</dt><dd>{npr(supplier.paid)}</dd></div>
-            <div><dt>Balance</dt><dd><Balance value={supplier.balance} /></dd></div>
+            <div><dt>Balance</dt><dd><Balance value={supplier.balance} costMissing={supplier.costMissing} /></dd></div>
           </dl>
           <footer>
             <button className="admin-secondary" onClick={() => setEditing(supplier)}><Pencil />Edit</button>
@@ -253,7 +254,7 @@ function ReturnCard({ entry, onUpdate }: { entry: ReturnRow; onUpdate: () => voi
       <div><strong>{entry.returnNumber}</strong><small>{day(entry.returnedAt)} · {entry.supplier.name}{entry.purchaseOrder && <> · <Link to={`/purchasing/orders/${entry.purchaseOrder.id}`}>{entry.purchaseOrder.poNumber}</Link></>}</small></div>
       {entry.cancelledAt ? <em className="admin-status neutral">Cancelled</em> : <em className={`admin-status ${RESOLUTION_STYLE[entry.resolution]}`}>{RESOLUTION_LABEL[entry.resolution]}</em>}
     </header>
-    <p>{units} unit{units === 1 ? '' : 's'} · {REASON_LABEL[entry.reason]} · {entry.source === 'stock' ? 'taken out of stock' : 'rejected at delivery'} · {npr(entry.value)}</p>
+    <p>{units} unit{units === 1 ? '' : 's'} · {REASON_LABEL[entry.reason]} · {entry.source === 'stock' ? 'taken out of stock' : 'rejected at delivery'}{entry.value !== null && ` · ${npr(entry.value)}`}</p>
     <ul>{entry.items.map((line) => <li key={line.id}><span className="inv-photo">{line.variant.imageUrl ? <Img size="thumb" src={line.variant.imageUrl} alt="" /> : <Boxes />}</span>{line.variant.product.name} · {line.variant.color} {line.variant.size}<b>×{line.qty}</b></li>)}</ul>
     {(entry.notes || entry.resolutionNote) && <small>{[entry.notes, entry.resolutionNote].filter(Boolean).join(' — ')}</small>}
     {!entry.cancelledAt && <footer><button className="admin-secondary" onClick={onUpdate}>Update outcome</button></footer>}
@@ -303,7 +304,7 @@ function StockReturnDialog({ onClose }: { onClose: () => void }) {
   const results = useQuery({ queryKey: ['purchasing', 'catalog', debounced], queryFn: async () => (await apiRequest<{ data: CatalogProduct[] }>(`${API}/catalog?search=${encodeURIComponent(debounced)}`)).data, enabled: debounced.length > 1 })
   const valid = supplierId && lines.length > 0 && lines.every((line) => Number.isInteger(Number(line.qty)) && Number(line.qty) >= 1 && Number(line.qty) <= line.stock)
   const save = useMutation({
-    mutationFn: () => apiRequest(`${API}/returns`, { method: 'POST', body: JSON.stringify({ supplierId, source: 'stock', reason, notes, lines: lines.map((line) => ({ variantId: line.variantId, qty: Number(line.qty), unitCost: Number(line.unitCost || 0) })) }) }),
+    mutationFn: () => apiRequest(`${API}/returns`, { method: 'POST', body: JSON.stringify({ supplierId, source: 'stock', reason, notes, lines: lines.map((line) => ({ variantId: line.variantId, qty: Number(line.qty), unitCost: line.unitCost.trim() === '' ? undefined : Number(line.unitCost) })) }) }),
     onSuccess: () => { client.invalidateQueries({ queryKey: ['purchasing'] }); client.invalidateQueries({ queryKey: ['admin-inventory'] }); toast.success('Return recorded and units taken out of stock'); onClose() },
     onError: (error) => toast.error(error.message),
   })
@@ -324,7 +325,7 @@ function StockReturnDialog({ onClose }: { onClose: () => void }) {
       {lines.length > 0 && <div className="wide po-return-lines">{lines.map((line, index) => <div key={line.variantId}>
         <strong>{line.label}<small>{line.stock} in stock</small></strong>
         <label><span>Qty</span><input type="number" min="1" max={line.stock} value={line.qty} onChange={(event) => setLines(lines.map((row, at) => (at === index ? { ...row, qty: event.target.value } : row)))} /></label>
-        <label><span>Unit cost</span><input type="number" min="0" step="0.01" value={line.unitCost} onChange={(event) => setLines(lines.map((row, at) => (at === index ? { ...row, unitCost: event.target.value } : row)))} /></label>
+        <label><span>Unit cost <em className="po-optional">optional</em></span><input type="number" min="0" step="0.01" value={line.unitCost} onChange={(event) => setLines(lines.map((row, at) => (at === index ? { ...row, unitCost: event.target.value } : row)))} /></label>
         <button type="button" className="po-icon" aria-label="Remove" onClick={() => setLines(lines.filter((_, at) => at !== index))}><X /></button>
       </div>)}</div>}
       <label className="wide"><span>Notes <em className="po-optional">optional</em></span><input maxLength={2000} value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="What is wrong with them, courier used…" /></label>
@@ -388,7 +389,7 @@ export function PaymentDialog({ onClose, supplierId: fixedSupplier, order }: { o
         <button type="button" aria-pressed={kind === 'payment'} onClick={() => setKind('payment')}><Banknote />We paid them</button>
         <button type="button" aria-pressed={kind === 'refund'} onClick={() => setKind('refund')}><Undo2 />They paid us back</button>
       </div>
-      {!fixedSupplier && <label className="wide"><span>Supplier</span><Select required value={supplierId} onChange={(event) => setSupplierId(event.target.value)}><option value="">Choose…</option>{(suppliers.data ?? []).map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}</Select>{chosen && <small>Balance now: {Number(chosen.balance) >= 0 ? `${npr(chosen.balance)} owed` : `${npr(-Number(chosen.balance))} credit`}</small>}</label>}
+      {!fixedSupplier && <label className="wide"><span>Supplier</span><Select required value={supplierId} onChange={(event) => setSupplierId(event.target.value)}><option value="">Choose…</option>{(suppliers.data ?? []).map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}</Select>{chosen && <small>Balance now: {chosen.costMissing ? 'cost not added on some goods' : Number(chosen.balance) >= 0 ? `${npr(chosen.balance)} owed` : `${npr(-Number(chosen.balance))} credit`}</small>}</label>}
       <label><span>Amount (Rs.)</span><input autoFocus required type="number" min="0.01" step="0.01" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} /></label>
       <label><span>Date</span><input required type="date" value={paidAt} max={todayIso()} onChange={(event) => setPaidAt(event.target.value)} /></label>
       <label><span>Method</span><Select value={method} onChange={(event) => setMethod(event.target.value as PaymentMethod)}>{Object.entries(METHOD_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select></label>
