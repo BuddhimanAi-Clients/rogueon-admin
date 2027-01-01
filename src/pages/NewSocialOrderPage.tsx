@@ -23,7 +23,7 @@ type Preview = {
   problems: { variantId: string; message: string }[]
   subtotal: string
   advancePercent: string
-  delivery: { fee: string; deliveryType: DeliveryType; total: string; payNow: string; payCourier: string } | null
+  delivery: { fee: string; deliveryType: DeliveryType | 'SelfPickup'; total: string; payNow: string; payCourier: string } | null
 }
 const EMPTY = { name: '', phone: '', address: '', email: '' }
 const NO_BIRTHDAY = { calendar: 'AD' as 'AD' | 'BS', date: '' }
@@ -40,13 +40,16 @@ export function NewSocialOrderPage() {
   const [birthday, setBirthday] = useState(NO_BIRTHDAY)
   const [branch, setBranch] = useState('')
   const [deliveryType, setDeliveryType] = useState<DeliveryType>('Door2Door')
-  const [paymentMethod, setPaymentMethod] = useState<'cod' | 'qr'>('cod')
+  const [pickup, setPickup] = useState(false)
+  const [courierPayment, setCourierPayment] = useState<'cod' | 'qr'>('cod')
+  // Nobody collects cash for a pickup, so it is always paid in full.
+  const paymentMethod = pickup ? 'qr' : courierPayment
   const [paid, setPaid] = useState('')
   const [note, setNote] = useState('')
   const attempt = useRef({ body: '', id: '' })
 
   const options = useDeliveryQuote(branch)
-  const order = { items: lines.map((line) => ({ variantId: line.variant.id, qty: line.qty })), paymentMethod, deliveryType, ...(branch ? { branch } : {}) }
+  const order = { items: lines.map((line) => ({ variantId: line.variant.id, qty: line.qty })), paymentMethod, ...(pickup ? { deliveryType: 'SelfPickup' } : { deliveryType, ...(branch ? { branch } : {}) }) }
   const key = JSON.stringify(order)
   const settled = useDebounced(key, 250)
   const preview = useQuery({
@@ -62,7 +65,7 @@ export function NewSocialOrderPage() {
   const quote = lines.length ? preview.data : undefined
   const quoted = useMemo(() => new Map(quote?.lines.map((line) => [line.variantId, line])), [quote])
   const problems = quote?.problems ?? []
-  const due = branch ? quote?.delivery ?? null : null
+  const due = pickup || branch ? quote?.delivery ?? null : null
   // What they really paid; the rest is worked out from the current total. In paisa, so the sums are exact.
   const paisa = (value: string) => Math.round(Number(value) * 100)
   const typed = paid.trim()
@@ -72,7 +75,7 @@ export function NewSocialOrderPage() {
   const paidProblem = !due || !typed ? ''
     : !paidValid ? 'Enter an amount in rupees'
     : left! < 0 ? `That is ${rs(-left!)} more than the total`
-    : paymentMethod === 'qr' && left! > 0 ? `${rs(left!)} is missing. If the courier should collect it, choose Cash on delivery.` : ''
+    : paymentMethod === 'qr' && left! > 0 ? `${rs(left!)} is missing. ${pickup ? 'A pickup order is paid in full before you hand it over.' : 'If the courier should collect it, choose Cash on delivery.'}` : ''
   const phoneWrong = customer.phone.trim() !== '' && !isNepalMobile(customer.phone)
   const emailWrong = customer.email.trim() !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email.trim())
   // Every order counts towards the membership of this phone number.
@@ -86,8 +89,8 @@ export function NewSocialOrderPage() {
   const blocker = !lines.length ? 'Add what they want'
     : customer.name.trim().length < 2 ? 'Enter the customer’s name'
     : !isNepalMobile(customer.phone) ? 'Enter a valid mobile number'
-    : !branch ? 'Choose the delivery area'
-    : customer.address.trim().length < 5 ? 'Enter the full address'
+    : !pickup && !branch ? 'Choose the delivery area'
+    : !pickup && customer.address.trim().length < 5 ? 'Enter the full address'
     : emailWrong ? 'Check the email address'
     : birthdayWrong ? 'Check the date of birth'
     : preview.isError && settled === key ? preview.error.message
@@ -109,7 +112,7 @@ export function NewSocialOrderPage() {
   const message = due ? [
     `Hi${customer.name.trim() ? ` ${customer.name.trim()}` : ''}, here is your ROGUEON order:`,
     ...lines.map((line) => `• ${line.qty} × ${line.product.name}, ${line.variant.size} / ${line.variant.color}: ${rs(quoted.get(line.variant.id)?.lineTotal ?? 0)}`),
-    `Delivery to ${areaLabel(branch)}${deliveryType === 'Door2Branch' ? ' (collect from the courier branch)' : ''}: ${rs(due.fee)}`,
+    pickup ? 'Pickup from our store: come yourself or send a rider (Pathao, inDrive). You pay the rider.' : `Delivery to ${areaLabel(branch)}${deliveryType === 'Door2Branch' ? ' (collect from the courier branch)' : ''}: ${rs(due.fee)}`,
     `Total: ${rs(due.total)}`,
     '',
     paymentMethod === 'cod' ? `Please pay ${rs(due.payNow)} now to confirm, and ${rs(due.payCourier)} in cash when it arrives.` : `Please pay ${rs(due.payNow)} to confirm.`,
@@ -122,10 +125,10 @@ export function NewSocialOrderPage() {
 
   const save = useMutation({
     mutationFn: async (bookNow: boolean) => {
-      const { email, ...who } = customer
+      const { email, address, ...who } = customer
       const body = {
         ...order, source, sourceHandle: handle, bookNow,
-        customer: { ...who, ...(email.trim() ? { email: email.trim() } : {}), ...(birthdayTyped ? { birthday: { dobCalendar: birthday.calendar, dob: { year: birthYear, month: birthMonth, day: birthDay } } } : {}) },
+        customer: { ...who, ...(pickup ? {} : { address }), ...(email.trim() ? { email: email.trim() } : {}), ...(birthdayTyped ? { birthday: { dobCalendar: birthday.calendar, dob: { year: birthYear, month: birthMonth, day: birthDay } } } : {}) },
         staffNote: note, paymentReceived: true, expectedTotal: due!.total,
         // Only sent when it differs from what we asked for.
         ...(short !== 0 ? { amountReceived: typed } : {}),
@@ -183,15 +186,19 @@ export function NewSocialOrderPage() {
         <section className="admin-panel">
           <header><div><p>STEP 3</p><h2>Who and where?</h2></div></header>
           <div className="past-body">
+            <div className="social-pay" role="group" aria-label="How they get it">
+              <button type="button" aria-pressed={!pickup} onClick={() => setPickup(false)}><strong>Nepal Can Move</strong><small>The courier delivers, delivery fee added</small></button>
+              <button type="button" aria-pressed={pickup} onClick={() => setPickup(true)}><strong>Self pickup / own rider</strong><small>They come or send Pathao or inDrive, no delivery fee</small></button>
+            </div>
             <div className="past-two">
               <label><span>Name</span><input value={customer.name} maxLength={120} autoComplete="off" onChange={(event) => set({ name: event.target.value })} /></label>
               <label><span>Phone</span><input type="tel" inputMode="tel" value={customer.phone} maxLength={20} autoComplete="off" placeholder="98XXXXXXXX" aria-invalid={phoneWrong} onChange={(event) => set({ phone: event.target.value })} /></label>
             </div>
             {member && <p className="past-hint" role="status"><UserCheck />{member.fullName} · {member.tierName ?? 'No tier yet'} · {rs(member.eligibleNetSpend)} this year</p>}
-            <div className="social-field"><label htmlFor="social-area"><span>Delivery area</span><i hidden /></label><DeliveryAreaSelect id="social-area" value={branch} onChange={(next) => { setBranch(next); setDeliveryType('Door2Door') }} /></div>
+            {!pickup && <><div className="social-field"><label htmlFor="social-area"><span>Delivery area</span><i hidden /></label><DeliveryAreaSelect id="social-area" value={branch} onChange={(next) => { setBranch(next); setDeliveryType('Door2Door') }} /></div>
             <label className="social-field"><span>Full address</span><textarea rows={2} value={customer.address} maxLength={500} placeholder="Street, house or a landmark near it" onChange={(event) => set({ address: event.target.value })} /></label>
             {branch && options.isError && <p className="past-error" role="alert">{options.error.message}</p>}
-            {(options.data?.length ?? 0) > 1 && <div className="pr-types" role="radiogroup" aria-label="Delivery type">{options.data!.map((option) => <button type="button" role="radio" key={option.deliveryType} aria-checked={option.deliveryType === deliveryType} onClick={() => setDeliveryType(option.deliveryType)}>{option.deliveryType === 'Door2Branch' ? 'Branch pickup' : 'Home delivery'}<b>{rs(option.deliveryFee)}</b></button>)}</div>}
+            {(options.data?.length ?? 0) > 1 && <div className="pr-types" role="radiogroup" aria-label="Delivery type">{options.data!.map((option) => <button type="button" role="radio" key={option.deliveryType} aria-checked={option.deliveryType === deliveryType} onClick={() => setDeliveryType(option.deliveryType)}>{option.deliveryType === 'Door2Branch' ? 'Branch pickup' : 'Home delivery'}<b>{rs(option.deliveryFee)}</b></button>)}</div>}</>}
             <label className="social-field"><span>Email (optional, sends them a receipt)</span><input type="email" value={customer.email} maxLength={320} autoComplete="off" aria-invalid={emailWrong} onChange={(event) => set({ email: event.target.value })} /></label>
             {askBirthday && <div className="past-two">
               <label><span>Date of birth (optional)</span>{birthday.calendar === 'AD'
@@ -207,8 +214,8 @@ export function NewSocialOrderPage() {
           <header><div><p>STEP 4</p><h2>How will they pay?</h2></div></header>
           <div className="past-body">
             <div className="social-pay" role="group" aria-label="Payment method">
-              <button type="button" aria-pressed={paymentMethod === 'cod'} onClick={() => setPaymentMethod('cod')}><strong>Cash on delivery</strong><small>{!quote ? 'Part of it now' : advance > 0 ? `Delivery fee and ${advance}% of the items now` : 'Delivery fee now'}, the rest to the courier</small></button>
-              <button type="button" aria-pressed={paymentMethod === 'qr'} onClick={() => setPaymentMethod('qr')}><strong>Full payment</strong><small>Everything now, nothing to the courier</small></button>
+              {!pickup && <button type="button" aria-pressed={paymentMethod === 'cod'} onClick={() => setCourierPayment('cod')}><strong>Cash on delivery</strong><small>{!quote ? 'Part of it now' : advance > 0 ? `Delivery fee and ${advance}% of the items now` : 'Delivery fee now'}, the rest to the courier</small></button>}
+              <button type="button" aria-pressed={paymentMethod === 'qr'} onClick={() => setCourierPayment('qr')}><strong>Full payment</strong><small>{pickup ? 'Paid in full before you hand it over' : 'Everything now, nothing to the courier'}</small></button>
             </div>
             <label className="social-field"><span>Note for the team (optional)</span><input value={note} maxLength={1000} onChange={(event) => setNote(event.target.value)} placeholder="e.g. Call after 5pm" /></label>
           </div>
@@ -219,7 +226,7 @@ export function NewSocialOrderPage() {
         <header><div><p>CHECK AND CREATE</p><h2>{SOURCE_LABELS[source]} order</h2></div></header>
         <div className="past-body">
           {lines.length ? <><ul>{lines.map((line) => <li key={line.variant.id}><span>{line.qty} × {line.product.name} · {line.variant.size}</span><b>{quoted.has(line.variant.id) ? rs(quoted.get(line.variant.id)!.lineTotal) : '…'}</b></li>)}</ul>
-            <p className="past-row"><span>Delivery{branch ? ` to ${areaLabel(branch)}` : ''}</span><b>{due ? rs(due.fee) : branch ? '…' : 'Choose the area'}</b></p>
+            <p className="past-row"><span>{pickup ? 'Self pickup / own rider' : `Delivery${branch ? ` to ${areaLabel(branch)}` : ''}`}</span><b>{pickup ? 'No fee' : due ? rs(due.fee) : branch ? '…' : 'Choose the area'}</b></p>
             <p className="past-total"><span>{due ? 'Total' : 'Items'}</span><strong>{due ? rs(due.total) : quote ? rs(quote.subtotal) : '…'}</strong></p></>
             : <p className="past-hint">Add products to see the total.</p>}
           {problems.length > 0 && <div className="past-notice bad" role="alert"><PackageX /><div><strong>Not enough stock</strong>{problems.map((item) => <span key={item.variantId}>{item.message}</span>)}</div></div>}
@@ -234,14 +241,14 @@ export function NewSocialOrderPage() {
               <div id="social-paid-result" aria-live="polite">
                 {paidProblem ? <p className="past-error">{paidProblem}</p> : left === null ? <small>Check the money arrived, then type the amount.</small> : <>
                   <p><span>Paid now</span><b>{rs(typed)}</b></p>
-                  <p><span>Courier collects</span><b>{rs(left)}</b></p>
+                  {!pickup && <p><span>Courier collects</span><b>{rs(left)}</b></p>}
                   {left === 0 && paymentMethod === 'cod' ? <small>Paid in full, so it is saved as a full payment.</small> : short > 0 && <small>{rs(short)} less than you asked for. The courier collects it.</small>}
                 </>}
               </div>
             </div>
           </>}
           <button type="button" className="admin-primary past-save" disabled={Boolean(blocker) || save.isPending} onClick={() => save.mutate(false)}><Check />{save.isPending ? 'Saving…' : blocker || 'Create order'}</button>
-          <button type="button" className="admin-secondary past-save" disabled={Boolean(blocker) || save.isPending} onClick={() => save.mutate(true)}><Truck />Create and book courier</button>
+          {!pickup && <button type="button" className="admin-secondary past-save" disabled={Boolean(blocker) || save.isPending} onClick={() => save.mutate(true)}><Truck />Create and book courier</button>}
         </div>
       </aside>
     </div>

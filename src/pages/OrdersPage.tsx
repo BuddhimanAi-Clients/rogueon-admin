@@ -11,6 +11,7 @@ import { Select } from '../components/Select'
 
 function paymentMode(order: AdminOrder) {
   if (order.posSale) return 'Receiver pays nothing'
+  if (order.shippingDeliveryType === 'SelfPickup') return 'Full payment · Self pickup'
   return order.paymentMethod === 'cod'
     ? `COD · QR advance Rs. ${Number(order.advancePaymentAmount).toLocaleString()}`
     : 'Full payment · QR'

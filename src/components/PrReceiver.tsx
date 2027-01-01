@@ -40,7 +40,7 @@ export function PrReceiver({ order, editing, canEdit, onEdit, onSaved }: { order
 }
 
 function EditDelivery({ order, onClose, onSaved }: { order: AdminOrder; onClose: () => void; onSaved: () => void }) {
-  const [form, setForm] = useState({ name: order.guestName, phone: order.guestPhone, address: order.guestFullAddress, branch: order.shippingBranch ?? '', deliveryType: (order.shippingDeliveryType ?? 'Door2Door') as DeliveryType })
+  const [form, setForm] = useState({ name: order.guestName, phone: order.guestPhone, address: order.guestFullAddress ?? '', branch: order.shippingBranch ?? '', deliveryType: (order.shippingDeliveryType ?? 'Door2Door') as DeliveryType })
   const quote = useDeliveryQuote(form.branch)
   const set = (change: Partial<typeof form>) => setForm({ ...form, ...change })
   const save = useMutation({
