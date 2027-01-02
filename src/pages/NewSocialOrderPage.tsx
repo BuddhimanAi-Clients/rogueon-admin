@@ -7,6 +7,7 @@ import { DeliveryAreaSelect } from '../components/DeliveryAreaSelect'
 import { Img } from '../components/Img'
 import { ProductSearch, type Product, type Variant } from '../components/ProductSearch'
 import { ApiError, apiRequest } from '../lib/api'
+import { DISCOUNT_REASONS } from '../lib/discount'
 import { areaLabel, isNepalMobile, useDeliveryQuote } from '../lib/delivery'
 import { SOCIAL_SOURCES, SOURCE_LABELS, type SocialSource } from '../lib/order-source'
 import { findCustomers, nepalPhone } from '../lib/sale-customer'
@@ -29,7 +30,6 @@ type Preview = {
 }
 const EMPTY = { name: '', phone: '', address: '', email: '' }
 const NO_BIRTHDAY = { calendar: 'AD' as 'AD' | 'BS', date: '' }
-const DISCOUNT_REASONS = ['Loyal customer', 'Price match', 'Bulk purchase', 'Damaged / stained item', 'Staff purchase']
 const rs = (value: number | string) => `Rs. ${Number(value).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
 
 /** An order agreed in a chat or on the phone, typed in by the Admin with the website's prices and payment rules. */

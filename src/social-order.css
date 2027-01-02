@@ -46,6 +46,26 @@
 .social-from>div{padding:14px 16px;display:grid;gap:4px;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
 .social-from small{color:var(--muted)}
 .social-from span{margin-top:6px;padding:10px 12px;background:#f3f3ef}
+.admin-modal.discount-dialog{width:min(540px,100%)}
+.discount-dialog header p{overflow-wrap:anywhere}
+.discount-dialog footer{position:sticky;bottom:0;padding:14px 18px;display:flex;gap:8px;border-top:1px solid var(--line);background:#fff}
+.discount-dialog footer button{min-height:46px;justify-content:center}
+.discount-dialog footer .admin-primary{flex:1}
+.discount-dialog footer .admin-primary:disabled{opacity:.5}
+.discount-compare{padding:12px 14px;display:grid;gap:8px;background:#f3f3ef;font-size:13px}
+.discount-compare p{display:grid;grid-template-columns:minmax(0,1fr) minmax(76px,auto) minmax(86px,auto);gap:12px}
+.discount-compare p>:not(:first-child){text-align:right}
+.discount-compare :is(small,span:nth-child(2)){color:var(--muted)}
+.discount-confirm{padding:12px 14px;display:flex;align-items:flex-start;gap:10px;border:1px solid var(--ink);font-size:13px;line-height:1.45;cursor:pointer}
+.past-body .discount-confirm>span{font-size:13px;font-weight:600;letter-spacing:0;text-transform:none}
+.discount-confirm input{flex:none;width:18px;height:18px;margin:1px 0 0}
+.discount-reset{justify-self:start;min-height:30px;padding:0;border:0;background:none;color:var(--muted);font-size:12.5px;text-decoration:underline}
+.discount-edit{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.discount-edit small{color:var(--muted);font-size:12px}
+.discount-history{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:13px}
+.discount-history ul{margin:8px 0 0;padding:0;display:grid;gap:10px;list-style:none}
+.discount-history li{display:grid;gap:2px;line-height:1.45}
+.discount-history small{color:var(--muted);font-size:12px}
 @media(max-width:1250px){.social-lines article{grid-template-columns:auto minmax(0,1fr) auto}.social-price{grid-column:2;justify-items:start}}
 @media(max-width:760px){.social-sources{grid-template-columns:repeat(3,minmax(0,1fr))}.social-field textarea{font-size:16px}}
 @media(max-width:400px){.social-pay{grid-template-columns:1fr}}
