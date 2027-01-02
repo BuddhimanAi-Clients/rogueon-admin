@@ -3,6 +3,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { X } from 'lucide-react'
 import { toast } from 'sonner'
 import { apiRequest } from '../lib/api'
+import { useEscape } from '../lib/use-escape'
 import { DISCOUNT_REASONS } from '../lib/discount'
 import { dateTime } from '../lib/time'
 import type { DiscountChange } from '../types/admin'
@@ -20,14 +21,17 @@ type Props = {
   /** Counter sales paid by QR have no cash part. */
   paidByQr?: boolean
   onClose: () => void
+  /** After saving, when NCM was told to collect another amount. */
+  onCourierDiffers?: () => void
 }
 
 const rs = (value: string | number) => 'Rs. ' + Number(value).toLocaleString()
 const isMoney = (value: string) => /^\d{1,10}(\.\d{1,2})?$/.test(value)
 
 /** Adds, changes or removes the discount of an order or sale that is already saved. */
-export function DiscountDialog({ kind, id, number, current, paidByQr, onClose }: Props) {
+export function DiscountDialog({ kind, id, number, current, paidByQr, onClose, onCourierDiffers }: Props) {
   const client = useQueryClient()
+  useEscape(onClose)
   const had = current.amount > 0
   // A discount typed in rupees has a rounded percentage, so it is shown in rupees again.
   const asAmount = had && !Number.isInteger(current.percent)
@@ -62,10 +66,14 @@ export function DiscountDialog({ kind, id, number, current, paidByQr, onClose }:
 
   const save = useMutation({
     mutationFn: () => apiRequest(base, { method: 'PATCH', body: JSON.stringify({ ...change, reason: reason.trim(), expectedTotal: seen!.after.total, moneyConfirmed: confirmed }) }),
-    onSuccess: () => {
-      void client.invalidateQueries()
+    onSuccess: async () => {
+      const differs = Boolean(seen?.courierTold)
+      // The comment is written from the order as it is now.
+      const loaded = client.invalidateQueries()
+      if (differs) await loaded; else void loaded
       toast.success(mode === 'none' ? 'Discount removed' : 'Discount saved')
       onClose()
+      if (differs) onCourierDiffers?.()
     },
     onError: (error) => { toast.error(error.message); void preview.refetch() },
   })
@@ -79,7 +87,7 @@ export function DiscountDialog({ kind, id, number, current, paidByQr, onClose }:
           : !checked ? 'Checking…'
             : seen!.needsConfirmation && !confirmed ? 'Confirm the money' : ''
 
-  return <div className="admin-modal-backdrop" onKeyDown={(event) => { if (event.key === 'Escape') onClose() }}>
+  return <div className="admin-modal-backdrop">
     <section className="admin-modal discount-dialog" role="dialog" aria-modal="true" aria-labelledby="discount-title">
       <header><div><p>{number}</p><h2 id="discount-title">{had ? 'Change the discount' : 'Add a discount'}</h2></div><button aria-label="Close" onClick={onClose}><X /></button></header>
       <div className="discount-body past-body">
@@ -102,7 +110,7 @@ export function DiscountDialog({ kind, id, number, current, paidByQr, onClose }:
             <p><span>{names[1]}</span><span>{rs(seen.before.rest)}</span><b>{rs(seen.after.rest)}</b></p></>}
         </div>}
         {(seen?.canSplit || paid !== null) && <label className="social-field"><span>{kind === 'order' ? 'What the customer paid the store, in total' : 'Cash part'}</span><input inputMode="decimal" autoComplete="off" value={paid ?? seen?.after.paid.replace(/\.00$/, '') ?? ''} aria-invalid={paidWrong} onChange={(event) => edit(() => setPaid(event.target.value.replace(/[^\d.]/g, '')))} />{paid !== null && <button type="button" className="discount-reset" onClick={() => edit(() => setPaid(null))}>Work it out again</button>}</label>}
-        {seen?.courierTold && <p className="past-notice"><span>Nepal Can Move was told to collect <b>{rs(seen.courierTold)}</b>. After saving, change it to <b>{rs(seen.after.rest)}</b> in the NCM portal. It cannot be changed from here.</span></p>}
+        {seen?.courierTold && <p className="past-notice"><span>Nepal Can Move was told to collect <b>{rs(seen.courierTold)}</b>. After saving, you can send NCM a ready comment to change it to <b>{rs(seen.after.rest)}</b>.</span></p>}
         {seen?.needsConfirmation && <label className="discount-confirm"><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} /><span>{confirmText(kind, seen, Boolean(paidByQr))}</span></label>}
       </div>
       <footer><button type="button" className="admin-secondary" onClick={onClose}>Close</button><button type="button" className="admin-primary" disabled={Boolean(blocked) || save.isPending} onClick={() => save.mutate()}>{save.isPending ? 'Saving…' : blocked || (mode === 'none' ? 'Remove discount' : 'Save discount')}</button></footer>

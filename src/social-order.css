@@ -66,6 +66,11 @@
 .discount-history ul{margin:8px 0 0;padding:0;display:grid;gap:10px;list-style:none}
 .discount-history li{display:grid;gap:2px;line-height:1.45}
 .discount-history small{color:var(--muted);font-size:12px}
+.ncm-comment-open{padding:14px 16px 0}
+.ncm-comments{padding-top:12px;display:grid;gap:8px;border-top:1px solid var(--line);font-size:13px}
+.ncm-comments ul{max-height:220px;margin:0;padding:0;display:grid;gap:8px;overflow:auto;list-style:none}
+.ncm-comments li{padding:10px 12px;display:grid;gap:3px;background:#f3f3ef;line-height:1.45;overflow-wrap:anywhere}
+.ncm-comments small{color:var(--muted);font-size:12px}
 @media(max-width:1250px){.social-lines article{grid-template-columns:auto minmax(0,1fr) auto}.social-price{grid-column:2;justify-items:start}}
 @media(max-width:760px){.social-sources{grid-template-columns:repeat(3,minmax(0,1fr))}.social-field textarea{font-size:16px}}
 @media(max-width:400px){.social-pay{grid-template-columns:1fr}}
