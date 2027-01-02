@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Boxes, Check, Copy, MessageCircle, Minus, PackageX, Plus, Trash2, Truck, UserCheck } from 'lucide-react'
+import { ArrowLeft, Boxes, Check, Copy, MessageCircle, Minus, PackageX, Percent, Plus, Trash2, Truck, UserCheck } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { DeliveryAreaSelect } from '../components/DeliveryAreaSelect'
@@ -22,11 +22,14 @@ type Preview = {
   lines: { variantId: string; price: string; originalPrice: string | null; saleName: string | null; lineTotal: string; stockQty: number }[]
   problems: { variantId: string; message: string }[]
   subtotal: string
+  /** Missing on an older server, which takes no discount. */
+  discount?: { percent: string; amount: string; problem: string | null }
   advancePercent: string
   delivery: { fee: string; deliveryType: DeliveryType | 'SelfPickup'; total: string; payNow: string; payCourier: string } | null
 }
 const EMPTY = { name: '', phone: '', address: '', email: '' }
 const NO_BIRTHDAY = { calendar: 'AD' as 'AD' | 'BS', date: '' }
+const DISCOUNT_REASONS = ['Loyal customer', 'Price match', 'Bulk purchase', 'Damaged / stained item', 'Staff purchase']
 const rs = (value: number | string) => `Rs. ${Number(value).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
 
 /** An order agreed in a chat or on the phone, typed in by the Admin with the website's prices and payment rules. */
@@ -44,12 +47,20 @@ export function NewSocialOrderPage() {
   const [courierPayment, setCourierPayment] = useState<'cod' | 'qr'>('cod')
   // Nobody collects cash for a pickup, so it is always paid in full.
   const paymentMethod = pickup ? 'qr' : courierPayment
+  // Null while no discount is being given.
+  const [discount, setDiscount] = useState<{ mode: 'percent' | 'amount'; value: string; reason: string } | null>(null)
   const [paid, setPaid] = useState('')
   const [note, setNote] = useState('')
   const attempt = useRef({ body: '', id: '' })
 
   const options = useDeliveryQuote(branch)
-  const order = { items: lines.map((line) => ({ variantId: line.variant.id, qty: line.qty })), paymentMethod, ...(pickup ? { deliveryType: 'SelfPickup' } : { deliveryType, ...(branch ? { branch } : {}) }) }
+  const discountValue = Number(discount?.value)
+  const discountTyped = discount?.value.trim() ?? ''
+  const discountWrong = !discountTyped ? ''
+    : !/^\d{1,10}(\.\d{1,2})?$/.test(discountTyped) || !(discountValue > 0) ? discount!.mode === 'percent' ? 'Enter a percentage' : 'Enter an amount in rupees'
+    : discount!.mode === 'percent' && discountValue > 100 ? 'At most 100%' : ''
+  const discountOff = discount && discountTyped && !discountWrong ? { [discount.mode]: discountTyped } : null
+  const order = { items: lines.map((line) => ({ variantId: line.variant.id, qty: line.qty })), paymentMethod, ...(discountOff ? { discount: discountOff } : {}), ...(pickup ? { deliveryType: 'SelfPickup' } : { deliveryType, ...(branch ? { branch } : {}) }) }
   const key = JSON.stringify(order)
   const settled = useDebounced(key, 250)
   const preview = useQuery({
@@ -65,6 +76,8 @@ export function NewSocialOrderPage() {
   const quote = lines.length ? preview.data : undefined
   const quoted = useMemo(() => new Map(quote?.lines.map((line) => [line.variantId, line])), [quote])
   const problems = quote?.problems ?? []
+  const discountProblem = discountWrong || (discountOff && quote?.discount?.problem) || ''
+  const off = discountOff ? Number(quote?.discount?.amount ?? 0) : 0
   const due = pickup || branch ? quote?.delivery ?? null : null
   // What they really paid; the rest is worked out from the current total. In paisa, so the sums are exact.
   const paisa = (value: string) => Math.round(Number(value) * 100)
@@ -72,6 +85,8 @@ export function NewSocialOrderPage() {
   const paidValid = /^\d{1,10}(\.\d{1,2})?$/.test(typed) && paisa(typed) > 0
   const left = due && paidValid ? (paisa(due.total) - paisa(typed)) / 100 : null
   const short = due && paidValid ? (paisa(due.payNow) - paisa(typed)) / 100 : 0
+  // Everything given away and nothing to deliver: no money changes hands.
+  const nothingToPay = Boolean(due) && Number(due!.total) === 0
   const paidProblem = !due || !typed ? ''
     : !paidValid ? 'Enter an amount in rupees'
     : left! < 0 ? `That is ${rs(-left!)} more than the total`
@@ -87,6 +102,9 @@ export function NewSocialOrderPage() {
   const birthdayTyped = askBirthday && birthday.date.trim() !== ''
   const birthdayWrong = birthdayTyped && !(/^\d{4}-\d{1,2}-\d{1,2}$/.test(birthday.date.trim()) && birthMonth! >= 1 && birthMonth! <= 12 && birthDay! >= 1 && birthDay! <= 32)
   const blocker = !lines.length ? 'Add what they want'
+    : discount && !discountTyped ? 'Enter or remove the discount'
+    : discountProblem ? 'Check the discount'
+    : discount && discount.reason.trim().length < 3 ? 'Give a reason for the discount'
     : customer.name.trim().length < 2 ? 'Enter the customer’s name'
     : !isNepalMobile(customer.phone) ? 'Enter a valid mobile number'
     : !pickup && !branch ? 'Choose the delivery area'
@@ -96,7 +114,7 @@ export function NewSocialOrderPage() {
     : preview.isError && settled === key ? preview.error.message
     : problems.length ? 'Not enough stock'
     : !checked || !due ? 'Checking…'
-    : !typed ? 'Enter what they paid'
+    : !typed && !nothingToPay ? 'Enter what they paid'
     : paidProblem ? 'Check the amount paid' : ''
 
   const set = (change: Partial<typeof EMPTY>) => setCustomer((current) => ({ ...current, ...change }))
@@ -108,15 +126,16 @@ export function NewSocialOrderPage() {
   const setQty = (id: string, qty: number) => setLines((current) => current.map((line) => line.variant.id === id ? { ...line, qty } : line))
   const remove = (id: string) => setLines((current) => current.filter((line) => line.variant.id !== id))
 
-  const messageReady = Boolean(due) && checked && !problems.length
+  const messageReady = Boolean(due) && checked && !problems.length && !discountProblem
   const message = due ? [
     `Hi${customer.name.trim() ? ` ${customer.name.trim()}` : ''}, here is your ROGUEON order:`,
     ...lines.map((line) => `• ${line.qty} × ${line.product.name}, ${line.variant.size} / ${line.variant.color}: ${rs(quoted.get(line.variant.id)?.lineTotal ?? 0)}`),
+    ...(off > 0 ? [`Discount${discount!.mode === 'percent' ? ` (${discountValue}%)` : ''}: -${rs(off)}`] : []),
     pickup ? 'Pickup from our store: come yourself or send a rider (Pathao, inDrive). You pay the rider.' : `Delivery to ${areaLabel(branch)}${deliveryType === 'Door2Branch' ? ' (collect from the courier branch)' : ''}: ${rs(due.fee)}`,
     `Total: ${rs(due.total)}`,
     '',
-    paymentMethod === 'cod' ? `Please pay ${rs(due.payNow)} now to confirm, and ${rs(due.payCourier)} in cash when it arrives.` : `Please pay ${rs(due.payNow)} to confirm.`,
-    'Send us a screenshot after paying.',
+    nothingToPay ? 'There is nothing to pay.' : paymentMethod === 'cod' ? `Please pay ${rs(due.payNow)} now to confirm, and ${rs(due.payCourier)} in cash when it arrives.` : `Please pay ${rs(due.payNow)} to confirm.`,
+    ...(nothingToPay ? [] : ['Send us a screenshot after paying.']),
   ].join('\n') : ''
   async function copy() {
     try { await navigator.clipboard.writeText(message); toast.success('Message copied. Paste it in the chat.') }
@@ -129,6 +148,7 @@ export function NewSocialOrderPage() {
       const body = {
         ...order, source, sourceHandle: handle, bookNow,
         customer: { ...who, ...(pickup ? {} : { address }), ...(email.trim() ? { email: email.trim() } : {}), ...(birthdayTyped ? { birthday: { dobCalendar: birthday.calendar, dob: { year: birthYear, month: birthMonth, day: birthDay } } } : {}) },
+        ...(discountOff ? { discount: { ...discountOff, reason: discount!.reason.trim() } } : {}),
         staffNote: note, paymentReceived: true, expectedTotal: due!.total,
         // Only sent when it differs from what we asked for.
         ...(short !== 0 ? { amountReceived: typed } : {}),
@@ -180,6 +200,18 @@ export function NewSocialOrderPage() {
                 <button type="button" className="past-remove" aria-label={`Remove ${line.product.name} ${line.variant.size}`} onClick={() => remove(line.variant.id)}><Trash2 /></button>
               </article>
             })}</div>}
+            {lines.length > 0 && !discount && <button type="button" className="admin-secondary social-discount-add" onClick={() => setDiscount({ mode: 'percent', value: '', reason: '' })}><Percent />Give a discount</button>}
+            {lines.length > 0 && discount && <div className="social-discount" role="group" aria-label="Discount">
+              <div className="social-discount-head"><strong>Discount</strong><button type="button" onClick={() => setDiscount(null)}>Remove</button></div>
+              <div className="social-discount-value">
+                {(['percent', 'amount'] as const).map((mode) => <button type="button" key={mode} aria-pressed={discount.mode === mode} aria-label={mode === 'percent' ? 'Percentage' : 'Rupees'} onClick={() => setDiscount({ ...discount, mode, value: mode === discount.mode ? discount.value : '' })}>{mode === 'percent' ? '%' : 'Rs.'}</button>)}
+                <input autoFocus inputMode="decimal" autoComplete="off" value={discount.value} placeholder={discount.mode === 'percent' ? '10' : '500'} aria-label={discount.mode === 'percent' ? 'Discount percent' : 'Discount in rupees'} aria-invalid={Boolean(discountProblem)} aria-describedby="social-discount-result" onChange={(event) => setDiscount({ ...discount, value: event.target.value.replace(/[^\d.]/g, '') })} />
+              </div>
+              {discount.mode === 'percent' && <div className="social-chips">{[5, 10, 15, 20, 25].map((percent) => <button type="button" key={percent} aria-pressed={discountValue === percent} onClick={() => setDiscount({ ...discount, value: String(percent) })}>{percent}%</button>)}</div>}
+              <label className="social-field"><span>Reason (only your team sees it)</span><input value={discount.reason} maxLength={300} autoComplete="off" placeholder="Why this discount?" onChange={(event) => setDiscount({ ...discount, reason: event.target.value })} /></label>
+              <div className="social-chips">{DISCOUNT_REASONS.map((reason) => <button type="button" key={reason} aria-pressed={discount.reason === reason} onClick={() => setDiscount({ ...discount, reason })}>{reason}</button>)}</div>
+              <div id="social-discount-result" aria-live="polite">{discountProblem ? <p className="past-error">{discountProblem}</p> : <p className="past-hint">{off > 0 && quote ? `${rs(off)} off. The products now cost ${rs(Number(quote.subtotal) - off)}.` : 'Taken off the products, not the delivery fee.'}</p>}</div>
+            </div>}
           </div>
         </section>
 
@@ -226,15 +258,16 @@ export function NewSocialOrderPage() {
         <header><div><p>CHECK AND CREATE</p><h2>{SOURCE_LABELS[source]} order</h2></div></header>
         <div className="past-body">
           {lines.length ? <><ul>{lines.map((line) => <li key={line.variant.id}><span>{line.qty} × {line.product.name} · {line.variant.size}</span><b>{quoted.has(line.variant.id) ? rs(quoted.get(line.variant.id)!.lineTotal) : '…'}</b></li>)}</ul>
+            {off > 0 && <p className="past-row"><span>Discount{discount!.mode === 'percent' ? ` ${discountValue}%` : ''}</span><b>−{rs(off)}</b></p>}
             <p className="past-row"><span>{pickup ? 'Self pickup / own rider' : `Delivery${branch ? ` to ${areaLabel(branch)}` : ''}`}</span><b>{pickup ? 'No fee' : due ? rs(due.fee) : branch ? '…' : 'Choose the area'}</b></p>
-            <p className="past-total"><span>{due ? 'Total' : 'Items'}</span><strong>{due ? rs(due.total) : quote ? rs(quote.subtotal) : '…'}</strong></p></>
+            <p className="past-total"><span>{due ? 'Total' : 'Items'}</span><strong>{due ? rs(due.total) : quote ? rs(Number(quote.subtotal) - off) : '…'}</strong></p></>
             : <p className="past-hint">Add products to see the total.</p>}
           {problems.length > 0 && <div className="past-notice bad" role="alert"><PackageX /><div><strong>Not enough stock</strong>{problems.map((item) => <span key={item.variantId}>{item.message}</span>)}</div></div>}
           {due && lines.length > 0 && <>
             <div className="social-due"><p><span>Ask them to pay</span><b>{rs(due.payNow)}</b></p></div>
             <div className="social-message"><button type="button" className="admin-secondary" disabled={!messageReady} onClick={copy}><Copy />Copy message</button>
               {source === 'whatsapp' && messageReady && isNepalMobile(customer.phone) && <a className="admin-secondary" target="_blank" rel="noreferrer" href={`https://wa.me/977${customer.phone.replace(/\D/g, '').slice(-10)}?text=${encodeURIComponent(message)}`}><MessageCircle />WhatsApp</a>}</div>
-            <div className="social-paid">
+            {nothingToPay ? <p className="past-hint">The discount covers everything, so there is nothing to pay.</p> : <div className="social-paid">
               <label htmlFor="social-paid">How much did they pay?</label>
               <div><span aria-hidden="true">Rs.</span><input id="social-paid" inputMode="decimal" autoComplete="off" value={paid} placeholder="0" aria-invalid={Boolean(paidProblem)} aria-describedby="social-paid-result" onChange={(event) => setPaid(event.target.value.replace(/[^\d.]/g, ''))} />
                 <button type="button" disabled={!checked} onClick={() => setPaid(String(Number(due.payNow)))}>{rs(due.payNow)}</button></div>
@@ -245,7 +278,7 @@ export function NewSocialOrderPage() {
                   {left === 0 && paymentMethod === 'cod' ? <small>Paid in full, so it is saved as a full payment.</small> : short > 0 && <small>{rs(short)} less than you asked for. The courier collects it.</small>}
                 </>}
               </div>
-            </div>
+            </div>}
           </>}
           <button type="button" className="admin-primary past-save" disabled={Boolean(blocker) || save.isPending} onClick={() => save.mutate(false)}><Check />{save.isPending ? 'Saving…' : blocker || 'Create order'}</button>
           {!pickup && <button type="button" className="admin-secondary past-save" disabled={Boolean(blocker) || save.isPending} onClick={() => save.mutate(true)}><Truck />Create and book courier</button>}

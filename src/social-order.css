@@ -15,6 +15,18 @@
 .social-pay strong{font-size:14px}
 .social-pay small{color:var(--muted);font-size:12px;line-height:1.4}
 .social-pay button[aria-pressed=true] small{color:#c9cad0}
+.social-discount-add{justify-self:start}
+.social-discount{padding:14px;display:grid;gap:12px;border:1px solid var(--ink);background:#fff}
+.social-discount-head{display:flex;align-items:center;justify-content:space-between;font-size:14px}
+.social-discount-head button{min-height:34px;padding:0 4px;border:0;background:none;color:var(--muted);font-size:12.5px;font-weight:700;text-decoration:underline}
+.social-discount-head button:hover{color:var(--red)}
+.social-discount-value{display:flex;gap:6px}
+.social-discount-value button{flex:none;width:52px;min-height:46px;border:1px solid var(--line);background:#fff;font-size:14px;font-weight:800}
+.past-body .social-discount-value input{flex:1;min-width:0;min-height:46px;font-size:18px;font-weight:700}
+.social-chips{display:flex;flex-wrap:wrap;gap:6px}
+.social-chips button{min-height:36px;padding:0 12px;border:1px solid var(--line);background:#fff;font-size:12.5px;font-weight:700}
+:is(.social-discount-value,.social-chips) button:hover{border-color:var(--ink)}
+:is(.social-discount-value,.social-chips) button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:#fff}
 .social-due{padding:14px;display:grid;gap:8px;background:#f3f3ef;font-size:13px}
 .social-due p{display:flex;justify-content:space-between;gap:12px}
 .social-due p:first-child b{font-size:17px}
