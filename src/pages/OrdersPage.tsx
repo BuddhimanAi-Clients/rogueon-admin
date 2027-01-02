@@ -5,6 +5,7 @@ import { ArrowRight, ClipboardList, Plus, Search, ShieldCheck } from 'lucide-rea
 import { Link, useSearchParams } from 'react-router-dom'
 import { apiRequest } from '../lib/api'
 import { LIVE } from '../lib/live'
+import { replacementUnpaid, rupees } from '../lib/returns'
 import { SOCIAL_SOURCES, SOURCE_LABELS } from '../lib/order-source'
 import type { AdminOrder, Paginated } from '../types/admin'
 import { Select } from '../components/Select'
@@ -59,10 +60,10 @@ export function OrdersPage() {
     {orders.isPending ? <div className="admin-loading">Loading orders…</div> : orders.data?.data.length ? <div className="admin-data-table orders-table">
       <div className="admin-table-head"><span>Order</span><span>Customer</span><span>Placed</span><span>Payment</span><span>Status</span><span>Total</span><span/></div>
       {orders.data.data.map((order) => <Link to={`/orders/${order.id}`} key={order.id}>
-        <div><strong>{order.orderNumber}</strong><small>{order._count?.items ?? 0} {(order._count?.items ?? 0) === 1 ? 'item' : 'items'}</small>{order.source && order.source !== 'website' && <small className="pos-kind">{SOURCE_LABELS[order.source]}{order.sourceHandle ? ` · ${order.sourceHandle}` : ''}</small>}{order.posSale && <small className="pos-kind pr">PR · {order.posSale.prRecipient}</small>}</div>
+        <div><strong>{order.orderNumber}</strong><small>{order._count?.items ?? 0} {(order._count?.items ?? 0) === 1 ? 'item' : 'items'}</small>{order.source && order.source !== 'website' && <small className="pos-kind">{SOURCE_LABELS[order.source]}{order.sourceHandle ? ` · ${order.sourceHandle}` : ''}</small>}{order.posSale && <small className="pos-kind pr">PR · {order.posSale.prRecipient}</small>}{order.replacementFor && <small className="pos-kind unknown">Replacement</small>}{Boolean(order._count?.returns) && <small className="pos-kind unknown">Items returned</small>}</div>
         <div><strong>{order.user?.name ?? order.guestName}</strong><small>{order.user?.email ?? order.guestPhone}</small></div>
         <span>{new Date(order.createdAt).toLocaleDateString()}</span>
-        <div className="payment-mode-cell">{order.posSale ? <em className="admin-status pr">PR gift</em> : <em className={`admin-status ${order.paymentStatus}`}>{order.paymentStatus}</em>}<small>{paymentMode(order)}</small></div>
+        <div className="payment-mode-cell">{order.posSale ? <em className="admin-status pr">PR gift</em> : replacementUnpaid(order.replacementFor) && order.status !== 'cancelled' ? <em className="admin-status unpaid">to be paid</em> : <em className={`admin-status ${order.paymentStatus}`}>{order.paymentStatus}</em>}<small>{order.replacementFor ? Number(order.codCollectionAmount) > 0 ? `Courier collects ${rupees(order.codCollectionAmount)}` : Number(order.replacementFor.balance) > 0 ? `${rupees(order.replacementFor.balance!)} by QR or cash` : 'Nothing to collect' : paymentMode(order)}</small></div>
         <em className={`admin-status ${order.status}`}>{order.status}</em>
         <strong>{order.posSale ? 'Free' : `Rs. ${Number(order.total).toLocaleString()}`}</strong><ArrowRight/>
       </Link>)}

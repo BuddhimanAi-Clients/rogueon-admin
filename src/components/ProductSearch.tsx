@@ -12,8 +12,8 @@ export type Variant = { id: string; sku: string; size: string; color: string; pr
 export type Product = { id: string; name: string; images: string[]; variants: Variant[] }
 
 /** Search the shop's products and tap a size to add it. Sold-out sizes stay available for a sale that already happened. */
-export function ProductSearch({ onAdd, inSale, inStockOnly = false }: { onAdd: (product: Product, variant: Variant) => void; inSale: (variantId: string) => number; inStockOnly?: boolean }) {
-  const [search, setSearch] = useState('')
+export function ProductSearch({ onAdd, inSale, inStockOnly = false, start = '' }: { onAdd: (product: Product, variant: Variant) => void; inSale: (variantId: string) => number; inStockOnly?: boolean; /** Searched for when it opens. */ start?: string }) {
+  const [search, setSearch] = useState(start)
   const term = useDebounced(search.trim(), 250)
   const results = useQuery({ queryKey: ['past-sale-products', term], enabled: term.length > 0, placeholderData: keepPreviousData, queryFn: async () => (await apiRequest<Paginated<Product>>(`/api/v1/products?channel=pos&limit=8&search=${encodeURIComponent(term)}`)).data })
   return <div className="past-search">

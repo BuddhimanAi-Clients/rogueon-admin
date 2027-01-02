@@ -57,6 +57,8 @@ Deployed on Vercel; `vercel.json` rewrites every path to `index.html`.
 | `/orders/new` | new social order: an order agreed on Instagram, Facebook, WhatsApp, TikTok or by phone; type what the customer paid and the rest goes to the courier; give a discount in % or rupees with a reason; or choose self pickup / own rider for no courier and no delivery fee; it counts towards the customer's membership by phone number, and an optional date of birth is saved |
 | `/orders`, `/orders/:id` | Website and social orders and PR parcels, payment proof check, status, refunds, Nepal Can Move booking; add, change or remove a discount afterwards, with the money before and after and a history; comments to NCM staff, ready-written when they would collect the wrong amount |
 | `/courier-cash` | cash on delivery money Nepal Can Move has collected; tick it off when it reaches the bank |
+| `/returns` | refunds and replacements that still need something (money, or an old item to arrive), or all of them; the menu shows how many are open |
+| `/returns/new?orderId=` / `?posSaleId=` | return or replace some items of a delivered order or counter sale; shows who pays how much, and saves the replacement as an order to pack and send |
 | `/payment-settings` | upload and activate the payment QR; COD advance % |
 | `/pos-sales`, `/pos-sales/:id` | POS sales log, split payments, offline sales needing review, adding a customer to a sale made without one, correcting a discount afterwards |
 | `/add-past-sale` | record a forgotten in-store sale on the day it happened |
