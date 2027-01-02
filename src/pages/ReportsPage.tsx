@@ -204,6 +204,7 @@ function BuyingStock({ data }: { data: ReportOverview }) {
     <div><dt>Stock value at cost</dt><dd><b>{stock.unitsWithoutCost >= stock.units && stock.units > 0 ? '–' : rs(stock.costValue)}</b>{stock.unitsWithoutCost ? <small>{stock.unitsWithoutCost >= stock.units ? 'No item has a cost yet' : `${count(stock.unitsWithoutCost)} pieces have no cost yet`}</small> : null}</dd></div>
     <div><dt>Cancelled website orders</dt><dd><b>{data.summary.cancelled.count}</b>{data.summary.cancelled.count ? ` · ${rs(data.summary.cancelled.value)}` : ''}</dd></div>
     <div><dt>Refunds paid back</dt><dd><b>{rs(data.summary.refunds.amount)}</b>{data.summary.refunds.count ? ` · ${data.summary.refunds.count}` : ''}</dd></div>
+    {Boolean(data.summary.returns?.count) && <div><dt>Items returned</dt><dd><b>{data.summary.returns!.units} · {rs(data.summary.returns!.value)}</b><small className="plain">{rs(data.summary.returns!.replacedValue)} given as replacements. Already taken into account in sales.{data.summary.returns!.courierCost ? ` Courier paid by the store: ${rs(data.summary.returns!.courierCost)}, not in the profit.` : ''}</small></dd></div>}
     {purchases.units === 0 && <p className="report-muted">No factory deliveries were recorded in this period. Record them in Purchasing to track buying and cost.</p>}
   </dl>
 }

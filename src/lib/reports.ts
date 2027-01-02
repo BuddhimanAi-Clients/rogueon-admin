@@ -14,6 +14,8 @@ export type ReportOverview = {
     purchases: { units: number; rejected: number; value: number; paidToSuppliers: number; unitsWithoutCost?: number }
     stock: { units: number; retailValue: number; costValue: number; unitsWithoutCost: number }
     refunds: { count: number; amount: number }
+    /** Missing from a server that has not been updated yet. */
+    returns?: { count: number; units: number; value: number; replacements: number; replacedValue: number; courierCost: number }
     cancelled: { count: number; value: number }
     customers: { buyers: number; newProfiles: number }
     bestDay: Point | null
